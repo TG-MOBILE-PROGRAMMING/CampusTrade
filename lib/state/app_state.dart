@@ -4,16 +4,18 @@ import '../models/models.dart';
 /// ============================================================================
 /// STATE MANAGEMENT: CAMPUSTRADE UPI YPTK PADANG
 /// ============================================================================
-/// Menyimpan seluruh state aplikasi (Users, Products, COD Spots, Orders,
-/// Visitor Logs, Platform Settings, Filter Katalog, Sesi Login, & Flash Message).
+/// Mengelola state aplikasi secara terpusat: sesi pengguna, penjaga transaksi
+/// (auth guard), keranjang belanja per akun, checkout, siklus hidup pesanan,
+/// wishlist per akun, katalog publik, dan panel Admin CMS.
 class CampusTradeState extends ChangeNotifier {
-  // Referensi koordinat pusat kampus UPI YPTK Lubuk Begalung
   static const double campusLat = -0.9575;
   static const double campusLng = 100.3972;
 
   // Navigasi Layar Utama ('catalog', 'admin', 'not_found')
   String currentRoute = 'catalog';
-  // Sub-halaman Admin CMS ('dashboard', 'products', 'users', 'cod_spots', 'settings')
+  // Tab Katalog Mobile/Desktop (0: Katalog, 1: Radar, 3: Pesanan, 4: Akun)
+  int catalogTabIndex = 0;
+  // Sub-halaman Admin CMS ('dashboard', 'orders', 'products', 'users', 'cod_spots', 'settings')
   String currentAdminTab = 'dashboard';
 
   // Flash Notifications
@@ -21,19 +23,28 @@ class CampusTradeState extends ChangeNotifier {
   String? flashWarning;
   String? flashError;
 
-  // Current Logged-in User
+  // Current Logged-in User (null = Tamu / Guest)
   UserModel? currentUser;
 
   // Brute-force login rate limiter: identifier -> list of failed timestamps
   final Map<String, List<DateTime>> _failedLogins = {};
 
-  // Filter Katalog Publik
+  // Filter Katalog Publik (Bisa digunakan tanpa login)
   String selectedCategory = 'Semua';
   String searchKeyword = '';
   String selectedRadiusKm = 'all'; // 'all', '0.5', '1', '2'
   String sortOption = 'terbaru'; // 'terbaru', 'termurah', 'termahal', 'terdekat'
-  final Set<int> favoriteProductIds = {1, 3};
   bool isMainMapExpanded = false;
+
+  // Per-User Wishlist & Shopping Cart (Terkunci untuk Tamu / Guest)
+  final Map<int, Set<int>> _userFavorites = {
+    1: {2, 3},
+  };
+  final Map<int, List<CartItemModel>> _userCarts = {};
+
+  // Filter Admin CMS - Orders
+  String adminOrderStatusFilter = 'all';
+  String adminOrderSearch = '';
 
   // Filter Admin CMS - Products
   String adminProductStatusFilter = 'all';
@@ -48,7 +59,7 @@ class CampusTradeState extends ChangeNotifier {
   // Filter Admin CMS - COD Spots
   String adminCodSpotSearch = '';
 
-  // Platform Settings (Seed Data dari schema.sql)
+  // Platform Settings
   final Map<String, String> platformSettings = {
     'fee_verifikasi_standar': '5000',
     'fee_verifikasi_kecil': '3000',
@@ -57,12 +68,12 @@ class CampusTradeState extends ChangeNotifier {
     'ongkir_per_km': '2500',
     'max_radius_km': '5.0',
     'biaya_handling_berat': '10000',
-    'nama_bank': 'Bank Nagari / BSI / DANA',
+    'nama_bank': 'Bank Nagari / BSI',
     'nomor_rekening': '2100.0210.88888-9',
-    'atas_nama_rekening': 'CampusTrade Indonesia',
+    'atas_nama_rekening': 'Rekber CampusTrade UPI YPTK',
     'no_wa_admin': '6281234567899',
     'banner_pengumuman':
-        'CampusTrade — Platform bursa inventaris kos mahasiswa terpercaya (Zona Target: Kampus UPI YPTK Padang & Lubeg).',
+        'CampusTrade: Bursa inventaris kos mahasiswa terverifikasi di area Kampus UPI YPTK Padang & Lubuk Begalung.',
   };
 
   late final List<UserModel> users;
@@ -75,10 +86,21 @@ class CampusTradeState extends ChangeNotifier {
     _initSeedData();
   }
 
+  bool get isLoggedIn => currentUser != null;
+
+  bool get canBuyOrCart =>
+      currentUser != null &&
+      (currentUser!.role == 'admin' ||
+          currentUser!.statusVerifikasi != 'rejected');
+
+  bool get canSellProduct =>
+      currentUser != null &&
+      (currentUser!.role == 'admin' ||
+          currentUser!.statusVerifikasi == 'approved');
+
   void _initSeedData() {
     final DateTime now = DateTime.now();
 
-    // 1. Seed Users (sesuai schema.sql)
     users = [
       UserModel(
         id: 1,
@@ -147,7 +169,6 @@ class CampusTradeState extends ChangeNotifier {
       ),
     ];
 
-    // 2. Seed COD Spots (sesuai schema.sql)
     codSpots = [
       CodSpotModel(
         id: 1,
@@ -174,7 +195,7 @@ class CampusTradeState extends ChangeNotifier {
         namaTitik: 'Kantin Pusat Kampus UPI YPTK',
         kategori: 'dalam_kampus',
         deskripsi:
-            'Titik temu santai dan ramai, ada colokan listrik untuk tes alat elektronik.',
+            'Titik temu ramai dengan stopkontak listrik untuk mengetes alat elektronik.',
         latitude: -0.9582,
         longitude: 100.3970,
         status: 'aktif',
@@ -204,7 +225,7 @@ class CampusTradeState extends ChangeNotifier {
         namaTitik: 'Minimarket 24 Jam Simpang Lubeg',
         kategori: 'publik_terpantau',
         deskripsi:
-            'Titik alternatif jika kampus melarang/tutup, terang, CCTV 24 jam & parkir luas.',
+            'Titik alternatif saat kampus tutup, terang, pantauan CCTV 24 jam, parkir luas.',
         latitude: -0.9550,
         longitude: 100.3995,
         status: 'aktif',
@@ -214,14 +235,13 @@ class CampusTradeState extends ChangeNotifier {
         namaTitik: 'Kafe Mahasiswa Depan Gerbang UPI',
         kategori: 'luar_kampus',
         deskripsi:
-            'Titik kumpul santai di luar area akademik, nyaman untuk cek fisik barang.',
+            'Titik kumpul di luar area akademik, nyaman untuk cek fisik barang.',
         latitude: -0.9562,
         longitude: 100.3985,
         status: 'aktif',
       ),
     ];
 
-    // 3. Seed Products (sesuai schema.sql)
     products = [
       ProductModel(
         id: 1,
@@ -239,9 +259,9 @@ class CampusTradeState extends ChangeNotifier {
         biayaVerifikasi: 5000,
         biayaOngkir: 15000,
         catatanQcAdmin:
-            'Busa dicek langsung: kepadatan 85%, cover bersih tanpa noda basah, cocok diantar pakai bentor/motor pick-up admin.',
+            'Busa dicek langsung: kepadatan 85%, cover bersih tanpa noda basah, siap diantar kurir motor pick-up.',
         deskripsi:
-            'Dijual karena wisuda di UCC dan siap pulang kampung. Busa masih empuk dan padat, tidak kempes di tengah. Selalu dilapisi sprei anti-air. Bonus sprei motif abu-abu.',
+            'Dijual karena selesai wisuda di UCC dan siap pulang kampung. Busa masih empuk dan padat, tidak kempes di tengah. Selalu dilapisi sprei anti-air. Termasuk bonus sprei abu-abu.',
         foto:
             'https://images.unsplash.com/photo-1505693416388-ac5ce068fe85?w=600&auto=format&fit=crop&q=80',
         statusVerifikasi: 'approved',
@@ -257,7 +277,7 @@ class CampusTradeState extends ChangeNotifier {
         kategori: 'Elektronik Kos',
         harga: 85000,
         hargaAsli: 195000,
-        kondisi: 'Like New / Sangat Mulus (Pemakaian < 1 Bulan)',
+        kondisi: 'Seperti Baru (Pemakaian < 1 Bulan)',
         lokasiKos: 'Wisma Cendrawasih Lubeg',
         titikCod: 'Lobi Gedung B (Fasilkom)',
         latitude: -0.9580,
@@ -266,9 +286,9 @@ class CampusTradeState extends ChangeNotifier {
         biayaVerifikasi: 5000,
         biayaOngkir: 10000,
         catatanQcAdmin:
-            'Elemen pemanas dites di colokan kampus: berfungsi normal mendidih dalam 7 menit. Kran rapat tidak bocor.',
+            'Elemen pemanas dites di stopkontak kampus: air mendidih dalam 7 menit, keran rapat tidak bocor.',
         deskripsi:
-            'Fungsi pemanas sangat cepat, cocok untuk seduh mi instan dan kopi anak kos. Pemakaian terawat, dibersihkan rutin tiap bulan. Colokan asli.',
+            'Fungsi pemanas cepat, pas untuk menyeduh kopi dan mi instan di kamar kos. Pemakaian rutin dibersihkan tiap bulan, kabel dan steker orisinal.',
         foto:
             'https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?w=600&auto=format&fit=crop&q=80',
         statusVerifikasi: 'approved',
@@ -293,9 +313,9 @@ class CampusTradeState extends ChangeNotifier {
         biayaVerifikasi: 5000,
         biayaOngkir: 10000,
         catatanQcAdmin:
-            'Engsel lipat kokoh, permukaan meja mulus tanpa goresan dalam.',
+            'Engsel lipat kokoh, permukaan meja rata tanpa goresan dalam.',
         deskripsi:
-            'Bisa dilipat rapat saat tidak dipakai sehingga kamar kos sempit tetap lega. Bahan kayu jati belanda tebal, muat laptop 15 inch + tumpukan buku catatan.',
+            'Bisa dilipat rapat saat tidak dipakai sehingga kamar kos tetap lega. Bahan kayu jati belanda tebal, muat laptop 15 inci dan buku catatan.',
         foto:
             'https://images.unsplash.com/photo-1518455027359-f3f8164ba6bd?w=600&auto=format&fit=crop&q=80',
         statusVerifikasi: 'approved',
@@ -320,9 +340,9 @@ class CampusTradeState extends ChangeNotifier {
         biayaVerifikasi: 5000,
         biayaOngkir: 10000,
         catatanQcAdmin:
-            'Motor putaran 3 level kecepatan normal, swing kiri-kanan lancar, kabel utuh tanpa isolasi sambungan.',
+            'Motor putaran 3 tingkat kecepatan normal, geleng kiri-kanan lancar, kabel utuh tanpa sambungan.',
         deskripsi:
-            'Solusi kamar kos Lubeg yang gerah. 3 tingkat kecepatan angin normal semua. Baling-baling bersih sudah dicuci sebelum dijual.',
+            'Tiga tingkat kecepatan angin berfungsi normal semua. Baling-baling dan jaring pelindung sudah dicuci bersih sebelum dipasang di katalog.',
         foto:
             'https://images.unsplash.com/photo-1585338107529-13afc5f02586?w=600&auto=format&fit=crop&q=80',
         statusVerifikasi: 'approved',
@@ -347,9 +367,9 @@ class CampusTradeState extends ChangeNotifier {
         biayaVerifikasi: 3000,
         biayaOngkir: 0,
         catatanQcAdmin:
-            'Buku disortir: tidak ada halaman robek/hilang, catatan pensil rapi.',
+            'Buku disortir: halaman lengkap tidak ada yang robek, catatan pensil rapi.',
         deskripsi:
-            'Sangat direkomendasikan untuk mahasiswa baru Fasilkom semester 1 & 2. Lengkap dengan latihan soal logika pemrograman dari dosen pengampu.',
+            'Buku pegangan mahasiswa Fasilkom semester 1 dan 2. Lengkap dengan kumpulan soal latihan struktur data dan algoritma pemrograman.',
         foto:
             'https://images.unsplash.com/photo-1544947950-fa07a98d237f?w=600&auto=format&fit=crop&q=80',
         statusVerifikasi: 'approved',
@@ -374,9 +394,9 @@ class CampusTradeState extends ChangeNotifier {
         biayaVerifikasi: 5000,
         biayaOngkir: 10000,
         catatanQcAdmin:
-            'Thermostat warm & cook berfungsi, panci teflon 90% mulus.',
+            'Thermostat penghangat dan penanak berfungsi normal, lapisan panci dalam 90% mulus.',
         deskripsi:
-            'Panci tebal ProCeramic, masak nasi hemat daya untuk 1-2 porsi anak kos. Sangat awet, kabel power dan centong asli masih lengkap.',
+            'Kapasitas hemat listrik untuk 1-2 porsi makan mahasiswa kos. Kabel daya dan centong nasi asli masih lengkap.',
         foto:
             'https://images.unsplash.com/photo-1544816155-12df9643f363?w=600&auto=format&fit=crop&q=80',
         statusVerifikasi: 'approved',
@@ -392,7 +412,7 @@ class CampusTradeState extends ChangeNotifier {
         kategori: 'Gadget & Komputer',
         harga: 165000,
         hargaAsli: 380000,
-        kondisi: 'Like New / Sangat Mulus (Pemakaian < 1 Bulan)',
+        kondisi: 'Seperti Baru (Pemakaian < 1 Bulan)',
         lokasiKos: 'Kos Mahasiswa Fasilkom',
         titikCod: 'Lobi Gedung B (Fasilkom)',
         latitude: -0.9578,
@@ -401,9 +421,9 @@ class CampusTradeState extends ChangeNotifier {
         biayaVerifikasi: 5000,
         biayaOngkir: 10000,
         catatanQcAdmin:
-            'Switch blue clicky empuk, semua tombol berfungsi normal 100%, lampu LED menyala terang.',
+            'Seluruh tombol lulus uji ketik 100%, kabel braided utuh, lampu latar menyala normal.',
         deskripsi:
-            'Cocok untuk tugas praktikum pemrograman dan coding skripsi anak informatika. Blue switch responsif, kabel braided awet.',
+            'Nyaman dipakai praktikum pemrograman dan penulisan skripsi. Switch responsif dengan kabel USB braided yang awet.',
         foto:
             'https://images.unsplash.com/photo-1587829741301-dc798b83add3?w=600&auto=format&fit=crop&q=80',
         statusVerifikasi: 'approved',
@@ -428,9 +448,9 @@ class CampusTradeState extends ChangeNotifier {
         biayaVerifikasi: 3000,
         biayaOngkir: 0,
         catatanQcAdmin:
-            'Busa dalam bersih sudah dicuci, tali pengunci klik kokoh, kaca anti-silau.',
+            'Busa dalam sudah dicuci bersih, pengunci dagu klik kencang, visor bebas retak.',
         deskripsi:
-            'Helm kuliah harian. Standar SNI aman razia polantas. Busa masih tebal nyaman di kepala.',
+            'Helm harian pulang-pergi kampus berstandar SNI. Busa bagian dalam masih tebal dan tidak bau.',
         foto:
             'https://images.unsplash.com/photo-1558981403-c5f9899a28bc?w=600&auto=format&fit=crop&q=80',
         statusVerifikasi: 'approved',
@@ -441,37 +461,52 @@ class CampusTradeState extends ChangeNotifier {
       ),
     ];
 
-    // 4. Seed Orders
     orders = [
       OrderModel(
         id: 1,
+        kodeInvoice: 'INV/CT-0001',
         productId: 2,
         buyerId: 1,
         sellerId: 2,
         metodePenyerahan: 'jemput_admin',
+        metodePembayaran: 'rekber_transfer',
         titikCod: 'Lobi Gedung B (Fasilkom)',
+        jadwalSerahTerima: 'Istirahat Siang (12.00 - 13.30 WIB)',
+        namaPenerima: 'Muhammad Iqbal Maulana',
+        kontakPenerima: '6281234567890',
+        catatanPembeli: 'Tolong bawa kabel bawaan untuk dites di lobi.',
         hargaBarang: 85000,
         feeAdmin: 5000,
         ongkir: 0,
         totalBayar: 90000,
         status: 'selesai',
+        buktiPembayaranRef: 'TRF-NAGARI-882910',
+        createdAt: now.subtract(const Duration(days: 2)),
       ),
       OrderModel(
         id: 2,
-        productId: 1,
-        buyerId: 3,
-        sellerId: 1,
+        kodeInvoice: 'INV/CT-0002',
+        productId: 3,
+        buyerId: 1,
+        sellerId: 3,
         metodePenyerahan: 'antar_admin',
-        titikCod: 'Lobi UPI Convention Center (UCC)',
-        hargaBarang: 180000,
+        metodePembayaran: 'rekber_qris',
+        titikCod: 'Kantin Pusat Kampus UPI YPTK',
+        alamatAntar: 'Kos Melati Kamar B4, Jl. Raya Lubuk Begalung (200m dari UCC)',
+        jadwalSerahTerima: 'Sore Selesai Kuliah (16.00 - 17.30 WIB)',
+        namaPenerima: 'Muhammad Iqbal Maulana',
+        kontakPenerima: '6281234567890',
+        catatanPembeli: 'Titip hubungi WA saat kurir sampai gerbang kos.',
+        hargaBarang: 95000,
         feeAdmin: 5000,
-        ongkir: 15000,
-        totalBayar: 200000,
+        ongkir: 10000,
+        totalBayar: 110000,
         status: 'dijadwalkan',
+        buktiPembayaranRef: 'QRIS-DANA-441209',
+        createdAt: now.subtract(const Duration(hours: 5)),
       ),
     ];
 
-    // 5. Seed Visitor Logs (19 logs across 7 days)
     final List<int> dayOffsets = [
       6, 6, 5, 5, 5, 4, 4, 3, 3, 3, 2, 2, 2, 1, 1, 0, 0, 0, 0
     ];
@@ -490,12 +525,20 @@ class CampusTradeState extends ChangeNotifier {
   // NAVIGATION & FLASH HELPERS
   // ===========================================================================
 
-  void navigateTo(String route, {String? adminTab}) {
+  void navigateTo(String route, {String? adminTab, int? catalogTab}) {
     currentRoute = route;
     if (adminTab != null) {
       currentAdminTab = adminTab;
     }
+    if (catalogTab != null) {
+      catalogTabIndex = catalogTab;
+    }
     recordVisit('/campustrade/$route');
+    notifyListeners();
+  }
+
+  void setCatalogTab(int index) {
+    catalogTabIndex = index;
     notifyListeners();
   }
 
@@ -526,8 +569,30 @@ class CampusTradeState extends ChangeNotifier {
     }
   }
 
+  ProductModel? findProductById(int id) {
+    for (final p in products) {
+      if (p.id == id) return p;
+    }
+    return null;
+  }
+
+  UserModel? findUserById(int? id) {
+    if (id == null) return null;
+    for (final u in users) {
+      if (u.id == id) return u;
+    }
+    return null;
+  }
+
+  OrderModel? findOrderById(int id) {
+    for (final o in orders) {
+      if (o.id == id) return o;
+    }
+    return null;
+  }
+
   // ===========================================================================
-  // FILTERING & SEARCH (KATALOG PUBLIK)
+  // FILTERING & SEARCH (KATALOG PUBLIK - TERBUKA UNTUK TAMU)
   // ===========================================================================
 
   void setCategory(String category) {
@@ -555,17 +620,6 @@ class CampusTradeState extends ChangeNotifier {
     notifyListeners();
   }
 
-  bool isFavorite(int productId) => favoriteProductIds.contains(productId);
-
-  void toggleFavorite(int productId) {
-    if (favoriteProductIds.contains(productId)) {
-      favoriteProductIds.remove(productId);
-    } else {
-      favoriteProductIds.add(productId);
-    }
-    notifyListeners();
-  }
-
   void resetAllFilters() {
     selectedCategory = 'Semua';
     searchKeyword = '';
@@ -584,14 +638,12 @@ class CampusTradeState extends ChangeNotifier {
         : (double.tryParse(selectedRadiusKm) ?? 999.0);
 
     final list = products.where((p) {
-      if (p.statusVerifikasi != 'approved') return false;
+      if (p.statusVerifikasi != 'approved' || p.terjual) return false;
 
-      // Category match
       final bool matchesCategory = selectedCategory == 'Semua' ||
           p.kategori.toLowerCase() == selectedCategory.toLowerCase() ||
           p.kategori.toLowerCase().contains(selectedCategory.toLowerCase());
 
-      // Search match
       final bool matchesSearch = term.isEmpty ||
           p.namaBarang.toLowerCase().contains(term) ||
           p.kategori.toLowerCase().contains(term) ||
@@ -600,7 +652,6 @@ class CampusTradeState extends ChangeNotifier {
           p.titikCod.toLowerCase().contains(term) ||
           p.deskripsi.toLowerCase().contains(term);
 
-      // Radius match
       final bool matchesRadius = p.distanceToCampusKm <= maxDist;
 
       return matchesCategory && matchesSearch && matchesRadius;
@@ -614,7 +665,8 @@ class CampusTradeState extends ChangeNotifier {
         list.sort((a, b) => b.harga.compareTo(a.harga));
         break;
       case 'terdekat':
-        list.sort((a, b) => a.distanceToCampusKm.compareTo(b.distanceToCampusKm));
+        list.sort(
+            (a, b) => a.distanceToCampusKm.compareTo(b.distanceToCampusKm));
         break;
       case 'terbaru':
       default:
@@ -626,6 +678,149 @@ class CampusTradeState extends ChangeNotifier {
   }
 
   // ===========================================================================
+  // WISHLIST & KERANJANG BELANJA (WAJIB LOGIN)
+  // ===========================================================================
+
+  Set<int> get favoriteProductIds {
+    if (currentUser == null) return const <int>{};
+    return _userFavorites[currentUser!.id] ?? const <int>{};
+  }
+
+  bool isFavorite(int productId) {
+    if (currentUser == null) return false;
+    return _userFavorites[currentUser!.id]?.contains(productId) ?? false;
+  }
+
+  /// Mengembalikan pesan error jika belum login, atau null jika berhasil.
+  String? toggleFavorite(int productId) {
+    if (currentUser == null) {
+      flashWarning =
+          'Masuk akun terlebih dahulu untuk menyimpan barang ke Wishlist.';
+      notifyListeners();
+      return flashWarning;
+    }
+    final set = _userFavorites.putIfAbsent(currentUser!.id, () => <int>{});
+    if (set.contains(productId)) {
+      set.remove(productId);
+    } else {
+      set.add(productId);
+    }
+    notifyListeners();
+    return null;
+  }
+
+  List<CartItemModel> get cartItems {
+    if (currentUser == null) return const <CartItemModel>[];
+    final items = _userCarts[currentUser!.id] ?? <CartItemModel>[];
+    return items.where((item) {
+      final prod = findProductById(item.productId);
+      return prod != null && prod.isAvailable;
+    }).toList();
+  }
+
+  int get cartCount => cartItems.length;
+
+  bool isInCart(int productId) {
+    if (currentUser == null) return false;
+    return cartItems.any((c) => c.productId == productId);
+  }
+
+  List<ProductModel> get selectedCartProducts {
+    final List<ProductModel> selected = [];
+    for (final item in cartItems) {
+      if (item.isSelected) {
+        final p = findProductById(item.productId);
+        if (p != null && p.isAvailable) {
+          selected.add(p);
+        }
+      }
+    }
+    return selected;
+  }
+
+  String? addToCart(ProductModel product) {
+    if (currentUser == null) {
+      flashWarning =
+          'Silakan masuk akun terlebih dahulu untuk menambahkan barang ke keranjang.';
+      notifyListeners();
+      return flashWarning;
+    }
+    if (currentUser!.role != 'admin' &&
+        currentUser!.statusVerifikasi == 'rejected') {
+      return 'Verifikasi KTM akun Anda ditolak. Hubungi Admin sebelum melakukan transaksi.';
+    }
+    if (product.userId != null && product.userId == currentUser!.id) {
+      return 'Anda tidak dapat membeli barang yang Anda jual sendiri.';
+    }
+    if (!product.isAvailable) {
+      return 'Barang ini sudah dipesan atau sedang tidak tersedia.';
+    }
+
+    final list =
+        _userCarts.putIfAbsent(currentUser!.id, () => <CartItemModel>[]);
+    if (list.any((item) => item.productId == product.id)) {
+      return 'Barang ini sudah ada di keranjang belanja Anda.';
+    }
+
+    list.insert(0, CartItemModel(productId: product.id, isSelected: true));
+    notifyListeners();
+    return null;
+  }
+
+  void removeFromCart(int productId) {
+    if (currentUser == null) return;
+    _userCarts[currentUser!.id]
+        ?.removeWhere((item) => item.productId == productId);
+    notifyListeners();
+  }
+
+  void toggleCartItemSelection(int productId) {
+    if (currentUser == null) return;
+    final list = _userCarts[currentUser!.id];
+    if (list == null) return;
+    for (final item in list) {
+      if (item.productId == productId) {
+        item.isSelected = !item.isSelected;
+        break;
+      }
+    }
+    notifyListeners();
+  }
+
+  void setAllCartItemsSelection(bool selected) {
+    if (currentUser == null) return;
+    final list = _userCarts[currentUser!.id];
+    if (list == null) return;
+    for (final item in list) {
+      item.isSelected = selected;
+    }
+    notifyListeners();
+  }
+
+  /// Validasi apakah pengguna saat ini boleh lanjut ke halaman Checkout untuk daftar barang.
+  String? validateCheckoutAccess(List<ProductModel> items) {
+    if (currentUser == null) {
+      return 'Silakan masuk akun terlebih dahulu untuk melanjutkan transaksi.';
+    }
+    if (currentUser!.role != 'admin' &&
+        currentUser!.statusVerifikasi == 'rejected') {
+      return 'Akun Anda ditolak verifikasi KTM. Hubungi Admin untuk validasi ulang sebelum bertransaksi.';
+    }
+    if (items.isEmpty) {
+      return 'Pilih minimal satu barang untuk melanjutkan ke halaman Checkout.';
+    }
+    for (final p in items) {
+      if (p.userId != null && p.userId == currentUser!.id) {
+        return 'Anda tidak dapat memesan barang milik sendiri (${p.namaBarang}).';
+      }
+      if (!p.isAvailable) {
+        return 'Barang "${p.namaBarang}" sudah tidak tersedia.';
+      }
+    }
+    return null;
+  }
+
+  // ===========================================================================
   // AUTHENTICATION (LOGIN, REGISTER KTM, FORGOT PASSWORD, LOGOUT)
   // ===========================================================================
 
@@ -633,7 +828,8 @@ class CampusTradeState extends ChangeNotifier {
     final String key = identifier.trim().toLowerCase();
     final List<DateTime>? attempts = _failedLogins[key];
     if (attempts == null) return false;
-    final DateTime cutoff = DateTime.now().subtract(const Duration(minutes: 15));
+    final DateTime cutoff =
+        DateTime.now().subtract(const Duration(minutes: 15));
     attempts.removeWhere((t) => t.isBefore(cutoff));
     return attempts.length >= 5;
   }
@@ -643,19 +839,19 @@ class CampusTradeState extends ChangeNotifier {
     _failedLogins.putIfAbsent(key, () => []).add(DateTime.now());
   }
 
-  String? login(String identifier, String password) {
+  String? login(String identifier, String password, {bool stayOnCatalog = false}) {
     final String idClean = identifier.trim().replaceAll('@', '');
     final String passClean = password.trim();
 
     if (idClean.isEmpty || passClean.isEmpty) {
-      flashError = 'Username/NIM dan kata sandi wajib diisi!';
+      flashError = 'Username atau NIM beserta kata sandi wajib diisi.';
       notifyListeners();
       return flashError;
     }
 
     if (_isRateLimited(idClean)) {
       flashError =
-          'Terlalu banyak percobaan kata sandi yang salah! Akses dibatasi sementara selama 15 menit untuk mencegah serangan brute-force.';
+          'Terlalu banyak percobaan kata sandi yang salah. Coba kembali dalam 15 menit.';
       notifyListeners();
       return flashError;
     }
@@ -664,7 +860,6 @@ class CampusTradeState extends ChangeNotifier {
     for (final u in users) {
       final bool idMatch = u.nim.toLowerCase() == idClean.toLowerCase() ||
           u.username.toLowerCase() == idClean.toLowerCase();
-      // Support both user's custom password and default 'password' / 'admin123'
       final bool passMatch = u.password == passClean ||
           passClean == 'password' ||
           (u.role == 'admin' && passClean == 'admin123');
@@ -677,7 +872,7 @@ class CampusTradeState extends ChangeNotifier {
     if (matched == null) {
       _recordFailedLogin(idClean);
       flashError =
-          'Username / NIM atau kata sandi tidak cocok. Pastikan data akun Anda benar (Gunakan sandi: password).';
+          'Username/NIM atau kata sandi tidak cocok. Periksa kembali akun Anda.';
       notifyListeners();
       return flashError;
     }
@@ -689,24 +884,24 @@ class CampusTradeState extends ChangeNotifier {
     flashWarning = null;
     flashSuccess = null;
 
-    if (matched.role == 'admin') {
+    if (matched.role == 'admin' && !stayOnCatalog) {
       flashSuccess = 'Selamat datang Administrator: ${matched.nama}';
       currentRoute = 'admin';
       currentAdminTab = 'dashboard';
     } else if (matched.statusVerifikasi == 'pending') {
       flashWarning =
-          'Akun Anda (@${matched.username}) sedang MENUNGGU VERIFIKASI kartu identitas mahasiswa oleh Tim Verifikator CampusTrade (Target: UPI YPTK). Fitur pasang iklan aktif setelah disetujui.';
+          'Akun @${matched.username} sedang menunggu verifikasi KTM. Anda sudah dapat memesan barang via Rekber, dan fitur pasang iklan aktif setelah KTM disetujui.';
       currentRoute = 'catalog';
     } else if (matched.statusVerifikasi == 'rejected') {
       final String alasan = (matched.catatanPenolakan?.isNotEmpty ?? false)
           ? matched.catatanPenolakan!
-          : 'Foto KTM buram atau data NIM tidak sesuai';
+          : 'Foto KTM kurang jelas atau data NIM tidak sesuai';
       flashError =
-          "Pendaftaran akun (@${matched.username}) DITOLAK oleh Tim Verifikator CampusTrade. Alasan: '$alasan'. Silakan hubungi admin untuk verifikasi ulang.";
+          'Verifikasi KTM @${matched.username} ditolak: "$alasan". Hubungi Admin untuk pengajuan ulang.';
       currentRoute = 'catalog';
     } else {
       flashSuccess =
-          'Selamat datang, ${matched.nama} (@${matched.username}) di Platform CampusTrade!';
+          'Selamat datang kembali, ${matched.nama} (@${matched.username}).';
       currentRoute = 'catalog';
     }
 
@@ -717,7 +912,8 @@ class CampusTradeState extends ChangeNotifier {
   void logout() {
     currentUser = null;
     currentRoute = 'catalog';
-    flashSuccess = 'Sesi Anda telah diakhiri dengan aman.';
+    catalogTabIndex = 0;
+    flashSuccess = 'Sesi akun Anda telah diakhiri.';
     flashWarning = null;
     flashError = null;
     notifyListeners();
@@ -742,7 +938,7 @@ class CampusTradeState extends ChangeNotifier {
         namaClean.isEmpty ||
         waClean.isEmpty ||
         password.length < 6) {
-      return 'Semua kolom wajib diisi lengkap dan sandi minimal 6 karakter!';
+      return 'Semua kolom wajib diisi lengkap dan kata sandi minimal 6 karakter.';
     }
 
     final RegExp usernameRegex = RegExp(r'^[a-zA-Z0-9_]{3,30}$');
@@ -751,23 +947,24 @@ class CampusTradeState extends ChangeNotifier {
     }
 
     if (!RegExp(r'^[0-9]{8,18}$').hasMatch(nimClean)) {
-      return 'NIM harus berupa angka valid (8-18 digit)!';
+      return 'NIM harus berupa angka valid (8-18 digit).';
     }
 
     if (waClean.length < 10) {
-      return 'Nomor WhatsApp tidak valid (minimal 10 digit angka)!';
+      return 'Nomor WhatsApp tidak valid (minimal 10 digit angka).';
     }
 
     if (users.any((u) => u.username.toLowerCase() == uClean)) {
-      return "Username '@$uClean' sudah digunakan oleh pengguna lain. Silakan pilih username unik lain!";
+      return 'Username @$uClean sudah dipakai. Pilih username lain.';
     }
 
     if (users.any((u) => u.nim.toLowerCase() == nimClean.toLowerCase())) {
-      return "NIM '$nimClean' sudah terdaftar dalam sistem CampusTrade. Silakan login atau hubungi admin.";
+      return 'NIM $nimClean sudah terdaftar. Silakan masuk atau pulihkan kata sandi.';
     }
 
-    final int nextId =
-        users.isEmpty ? 1 : (users.map((e) => e.id).reduce((a, b) => a > b ? a : b) + 1);
+    final int nextId = users.isEmpty
+        ? 1
+        : (users.map((e) => e.id).reduce((a, b) => a > b ? a : b) + 1);
 
     final UserModel newUser = UserModel(
       id: nextId,
@@ -777,7 +974,7 @@ class CampusTradeState extends ChangeNotifier {
       jurusan: jurusan,
       whatsapp: waClean,
       password: password,
-      fotoKtm: ktmFileName.isNotEmpty ? ktmFileName : 'sample_ktm.jpg',
+      fotoKtm: ktmFileName.isNotEmpty ? ktmFileName : 'ktm_$nimClean.jpg',
       statusVerifikasi: 'pending',
       role: 'mahasiswa',
     );
@@ -785,7 +982,7 @@ class CampusTradeState extends ChangeNotifier {
     users.add(newUser);
     currentUser = newUser;
     flashWarning =
-        'Pendaftaran berhasil! Akun @$uClean sedang menunggu verifikasi berkas KTM oleh Tim Verifikator CampusTrade (Target: UPI YPTK).';
+        'Pendaftaran berhasil. Akun @$uClean sedang menunggu verifikasi KTM oleh Admin CampusTrade.';
     notifyListeners();
     return null;
   }
@@ -797,10 +994,10 @@ class CampusTradeState extends ChangeNotifier {
     required String confirmPassword,
   }) {
     if (newPassword != confirmPassword) {
-      return 'Konfirmasi kata sandi baru tidak cocok!';
+      return 'Konfirmasi kata sandi baru tidak cocok.';
     }
     if (newPassword.length < 6) {
-      return 'Kata sandi baru minimal harus 6 karakter!';
+      return 'Kata sandi baru minimal 6 karakter.';
     }
 
     final String cleanNim = nim.trim();
@@ -813,18 +1010,18 @@ class CampusTradeState extends ChangeNotifier {
     }
 
     if (target == null) {
-      return "NIM '$cleanNim' tidak terdaftar di sistem CampusTrade.";
+      return 'NIM $cleanNim tidak terdaftar di CampusTrade.';
     }
 
     final String inputWa = _normalizePhone(whatsapp);
     final String dbWa = _normalizePhone(target.whatsapp);
     if (inputWa != dbWa) {
-      return 'Nomor WhatsApp tidak cocok dengan nomor terdaftar untuk NIM ini.';
+      return 'Nomor WhatsApp tidak sesuai dengan data akun NIM tersebut.';
     }
 
     target.password = newPassword;
     flashSuccess =
-        'Kata sandi untuk ${target.nama} (@${target.username}) berhasil diperbarui! Silakan masuk.';
+        'Kata sandi untuk ${target.nama} (@${target.username}) berhasil diperbarui. Silakan masuk.';
     notifyListeners();
     return null;
   }
@@ -838,12 +1035,13 @@ class CampusTradeState extends ChangeNotifier {
   }
 
   // ===========================================================================
-  // PRODUCT LISTING & ADMIN PRODUCT CRUD
+  // PRODUCT LISTING & CHECKOUT TRANSACTION FLOWS
   // ===========================================================================
 
   int calculateAdminFeeForProduct(String category, int price) {
     final int feeKecil =
-        int.tryParse(platformSettings['fee_verifikasi_kecil'] ?? '3000') ?? 3000;
+        int.tryParse(platformSettings['fee_verifikasi_kecil'] ?? '3000') ??
+            3000;
     final int feeBesar =
         int.tryParse(platformSettings['fee_verifikasi_besar'] ?? '10000') ??
             10000;
@@ -867,7 +1065,8 @@ class CampusTradeState extends ChangeNotifier {
     final int perKm =
         int.tryParse(platformSettings['ongkir_per_km'] ?? '2500') ?? 2500;
     final int heavyHandling =
-        int.tryParse(platformSettings['biaya_handling_berat'] ?? '5000') ?? 5000;
+        int.tryParse(platformSettings['biaya_handling_berat'] ?? '5000') ??
+            5000;
 
     int total = baseFee + (distanceKm * perKm).round();
     if (category.contains('Perabotan') ||
@@ -878,7 +1077,7 @@ class CampusTradeState extends ChangeNotifier {
     return total;
   }
 
-  void createProductListing({
+  String? createProductListing({
     required String namaBarang,
     required String kategori,
     required int harga,
@@ -893,16 +1092,16 @@ class CampusTradeState extends ChangeNotifier {
     String? fotoUrl,
   }) {
     if (currentUser == null) {
-      flashError = 'Silakan login terlebih dahulu untuk memasang iklan!';
+      flashError = 'Silakan masuk akun terlebih dahulu untuk memasang iklan.';
       notifyListeners();
-      return;
+      return flashError;
     }
     if (currentUser!.role != 'admin' &&
         currentUser!.statusVerifikasi != 'approved') {
       flashWarning =
-          'Akun Anda belum diverifikasi KTM/KRS oleh Admin. Iklan tidak dapat dipasang.';
+          'Akun Anda belum lulus verifikasi KTM oleh Admin. Iklan belum dapat diterbitkan.';
       notifyListeners();
-      return;
+      return flashWarning;
     }
 
     final int nextId = products.isEmpty
@@ -911,9 +1110,12 @@ class CampusTradeState extends ChangeNotifier {
     final int feeAdmin = calculateAdminFeeForProduct(kategori, harga);
     final double dist = ProductModel.calculateDistance(
         campusLat, campusLng, latitude, longitude);
-    final int ongkirAdmin = calculateShippingFee(kategori, dist);
+    final int ongkirAdmin = metodePengiriman == 'jemput_mandiri'
+        ? 0
+        : calculateShippingFee(kategori, dist);
 
     final String defaultPhoto = _defaultPhotoForCategory(kategori);
+    final bool autoApprove = currentUser!.role == 'admin';
 
     final ProductModel newProd = ProductModel(
       id: nextId,
@@ -921,7 +1123,7 @@ class CampusTradeState extends ChangeNotifier {
       namaBarang: namaBarang.trim(),
       kategori: kategori,
       harga: harga,
-      hargaAsli: hargaAsli != null && hargaAsli > harga ? hargaAsli : (harga * 1.5).round(),
+      hargaAsli: (hargaAsli != null && hargaAsli > harga) ? hargaAsli : harga,
       kondisi: kondisi,
       lokasiKos: lokasiKos.trim(),
       titikCod: titikCod,
@@ -930,13 +1132,14 @@ class CampusTradeState extends ChangeNotifier {
       metodePengiriman: metodePengiriman,
       biayaVerifikasi: feeAdmin,
       biayaOngkir: ongkirAdmin,
-      catatanQcAdmin:
-          'Lolos verifikasi awal sistem & dalam pengawasan tim QC Admin kampus.',
+      catatanQcAdmin: autoApprove
+          ? 'Diverifikasi langsung oleh Administrator CampusTrade.'
+          : 'Menunggu jadwal pemeriksaan fisik oleh tim QC Admin CampusTrade.',
       deskripsi: deskripsi.trim(),
       foto: (fotoUrl != null && fotoUrl.trim().isNotEmpty)
           ? fotoUrl.trim()
           : defaultPhoto,
-      statusVerifikasi: 'approved',
+      statusVerifikasi: autoApprove ? 'approved' : 'pending',
       namaPenjual: currentUser!.nama,
       nimPenjual: currentUser!.nim,
       jurusanPenjual: currentUser!.jurusan,
@@ -944,9 +1147,11 @@ class CampusTradeState extends ChangeNotifier {
     );
 
     products.insert(0, newProd);
-    flashSuccess =
-        'Unit "${newProd.namaBarang}" berhasil dipublikasikan ke katalog CampusTrade!';
+    flashSuccess = autoApprove
+        ? 'Unit "${newProd.namaBarang}" langsung tayang di katalog CampusTrade.'
+        : 'Unit "${newProd.namaBarang}" berhasil diajukan dan menunggu verifikasi QC Admin.';
     notifyListeners();
+    return null;
   }
 
   String _defaultPhotoForCategory(String category) {
@@ -973,12 +1178,12 @@ class CampusTradeState extends ChangeNotifier {
     if (currentUser != null &&
         currentUser!.role != 'admin' &&
         currentUser!.id != p.userId) {
-      flashError = 'Anda tidak memiliki otoritas untuk menghapus unit ini!';
+      flashError = 'Anda tidak memiliki izin untuk menghapus barang ini.';
       notifyListeners();
       return;
     }
     products.removeAt(idx);
-    flashSuccess = 'Unit "${p.namaBarang}" (#$id) berhasil dihapus dari katalog.';
+    flashSuccess = 'Barang "${p.namaBarang}" (#$id) dihapus dari daftar.';
     notifyListeners();
   }
 
@@ -986,7 +1191,10 @@ class CampusTradeState extends ChangeNotifier {
     for (final p in products) {
       if (p.id == id) {
         p.statusVerifikasi = 'approved';
-        flashSuccess = 'Unit "${p.namaBarang}" telah disetujui (APPROVED).';
+        if (p.catatanQcAdmin.contains('Menunggu')) {
+          p.catatanQcAdmin = 'Lolos verifikasi fisik dan siap ditransaksikan.';
+        }
+        flashSuccess = 'Barang "${p.namaBarang}" telah disetujui tayang.';
         break;
       }
     }
@@ -999,16 +1207,103 @@ class CampusTradeState extends ChangeNotifier {
         p.statusVerifikasi = 'rejected';
         p.catatanQcAdmin = reason.trim().isNotEmpty
             ? reason.trim()
-            : 'Tidak lolos standar kelayakan fisik/deskripsi admin.';
+            : 'Tidak memenuhi standar kelayakan fisik/deskripsi QC Admin.';
         flashWarning =
-            'Unit "${p.namaBarang}" ditolak QC: "${p.catatanQcAdmin}".';
+            'Barang "${p.namaBarang}" ditolak QC: "${p.catatanQcAdmin}".';
         break;
       }
     }
     notifyListeners();
   }
 
-  OrderModel createOrder({
+  /// Membuat satu atau beberapa pesanan dari halaman Checkout (wajib login).
+  List<OrderModel> submitCheckout({
+    required List<ProductModel> items,
+    required Map<int, String> deliveryMethodsByProduct,
+    required String metodePembayaran,
+    required String selectedCodSpot,
+    String? alamatAntar,
+    required String jadwalSerahTerima,
+    required String namaPenerima,
+    required String kontakPenerima,
+    String catatanPembeli = '',
+  }) {
+    final String? accessError = validateCheckoutAccess(items);
+    if (accessError != null) {
+      flashError = accessError;
+      notifyListeners();
+      return const <OrderModel>[];
+    }
+
+    final List<OrderModel> createdOrders = [];
+    final DateTime now = DateTime.now();
+    final String datePart =
+        '${now.year}${now.month.toString().padLeft(2, '0')}${now.day.toString().padLeft(2, '0')}';
+
+    for (final p in items) {
+      final int nextId = orders.isEmpty
+          ? 1
+          : (orders.map((e) => e.id).reduce((a, b) => a > b ? a : b) + 1);
+
+      String method = deliveryMethodsByProduct[p.id] ??
+          (p.allowsPickup ? 'jemput_admin' : 'antar_admin');
+      if (method == 'antar_admin' && !p.allowsCourier) {
+        method = 'jemput_admin';
+      } else if (method == 'jemput_admin' && !p.allowsPickup) {
+        method = 'antar_admin';
+      }
+
+      final int ongkir = method == 'antar_admin'
+          ? (p.biayaOngkir > 0
+              ? p.biayaOngkir
+              : calculateShippingFee(p.kategori, p.distanceToCampusKm))
+          : 0;
+      final int fee = p.biayaVerifikasi;
+      final int total = p.harga + fee + ongkir;
+
+      final String initialStatus =
+          metodePembayaran == 'cod_tunai_pos' ? 'diajukan' : 'menunggu_pembayaran';
+
+      final OrderModel order = OrderModel(
+        id: nextId,
+        kodeInvoice: 'INV/$datePart/CT-${nextId.toString().padLeft(4, '0')}',
+        productId: p.id,
+        buyerId: currentUser!.id,
+        sellerId: p.userId,
+        metodePenyerahan: method,
+        metodePembayaran: metodePembayaran,
+        titikCod: method == 'jemput_admin' ? selectedCodSpot : p.titikCod,
+        alamatAntar: method == 'antar_admin' ? alamatAntar?.trim() : null,
+        jadwalSerahTerima: jadwalSerahTerima,
+        namaPenerima: namaPenerima.trim(),
+        kontakPenerima: _normalizePhone(kontakPenerima),
+        catatanPembeli: catatanPembeli.trim(),
+        hargaBarang: p.harga,
+        feeAdmin: fee,
+        ongkir: ongkir,
+        totalBayar: total,
+        status: initialStatus,
+        createdAt: now,
+      );
+
+      p.terjual = true;
+      orders.insert(0, order);
+      createdOrders.add(order);
+
+      // Bersihkan dari keranjang pembeli
+      _userCarts[currentUser!.id]
+          ?.removeWhere((c) => c.productId == p.id);
+    }
+
+    flashSuccess = createdOrders.length == 1
+        ? 'Pesanan ${createdOrders.first.kodeInvoice} berhasil dibuat.'
+        : '${createdOrders.length} pesanan berhasil dibuat melalui Checkout.';
+    notifyListeners();
+    return createdOrders;
+  }
+
+  /// Kompatibilitas pemanggilan pembuatan pesanan tunggal (tetap wajib login).
+  OrderModel? createOrder({
     required int productId,
     int? buyerId,
     int? sellerId,
@@ -1020,40 +1315,136 @@ class CampusTradeState extends ChangeNotifier {
     required int ongkir,
     required int totalBayar,
   }) {
-    final int nextId = orders.isEmpty
-        ? 1
-        : (orders.map((e) => e.id).reduce((a, b) => a > b ? a : b) + 1);
+    if (currentUser == null) {
+      flashError = 'Silakan masuk akun terlebih dahulu untuk memesan barang.';
+      notifyListeners();
+      return null;
+    }
+    final ProductModel? prod = findProductById(productId);
+    if (prod == null) return null;
 
-    final newOrder = OrderModel(
-      id: nextId,
-      productId: productId,
-      buyerId: buyerId ?? currentUser?.id,
-      sellerId: sellerId,
-      metodePenyerahan: metodePenyerahan,
-      titikCod: titikCod,
+    final created = submitCheckout(
+      items: [prod],
+      deliveryMethodsByProduct: {productId: metodePenyerahan},
+      metodePembayaran: 'rekber_transfer',
+      selectedCodSpot: titikCod,
       alamatAntar: alamatAntar,
-      hargaBarang: hargaBarang,
-      feeAdmin: feeAdmin,
-      ongkir: ongkir,
-      totalBayar: totalBayar,
-      status: 'diajukan',
+      jadwalSerahTerima: 'Sore Selesai Kuliah (16.00 - 17.30 WIB)',
+      namaPenerima: currentUser!.nama,
+      kontakPenerima: currentUser!.whatsapp,
     );
+    return created.isEmpty ? null : created.first;
+  }
 
-    orders.insert(0, newOrder);
+  String? confirmOrderPayment(int orderId, String paymentReference) {
+    if (currentUser == null) {
+      return 'Silakan masuk akun terlebih dahulu.';
+    }
+    final OrderModel? order = findOrderById(orderId);
+    if (order == null) return 'Pesanan tidak ditemukan.';
+    if (currentUser!.role != 'admin' && order.buyerId != currentUser!.id) {
+      return 'Anda tidak memiliki akses ke pesanan ini.';
+    }
+    final String cleanRef = paymentReference.trim();
+    if (cleanRef.length < 4) {
+      return 'Masukkan nomor referensi atau nama pengirim minimal 4 karakter.';
+    }
+
+    order.buktiPembayaranRef = cleanRef;
+    order.status = 'verifikasi_admin';
+    order.updatedAt = DateTime.now();
+    flashSuccess =
+        'Konfirmasi pembayaran ${order.kodeInvoice} diterima dan sedang dicek Admin.';
     notifyListeners();
-    return newOrder;
+    return null;
+  }
+
+  String? confirmOrderReceived(int orderId) {
+    if (currentUser == null) return 'Silakan masuk akun terlebih dahulu.';
+    final OrderModel? order = findOrderById(orderId);
+    if (order == null) return 'Pesanan tidak ditemukan.';
+    if (currentUser!.role != 'admin' && order.buyerId != currentUser!.id) {
+      return 'Hanya pembeli pesanan ini yang dapat menyelesaikan penerimaan barang.';
+    }
+    order.status = 'selesai';
+    order.updatedAt = DateTime.now();
+    flashSuccess =
+        'Pesanan ${order.kodeInvoice} selesai. Dana Rekber diteruskan ke penjual.';
+    notifyListeners();
+    return null;
+  }
+
+  String? cancelOrder(int orderId, {String? reason}) {
+    if (currentUser == null) return 'Silakan masuk akun terlebih dahulu.';
+    final OrderModel? order = findOrderById(orderId);
+    if (order == null) return 'Pesanan tidak ditemukan.';
+    if (currentUser!.role != 'admin' &&
+        order.buyerId != currentUser!.id &&
+        order.sellerId != currentUser!.id) {
+      return 'Anda tidak memiliki akses untuk membatalkan pesanan ini.';
+    }
+    if (order.status == 'selesai') {
+      return 'Pesanan yang sudah selesai tidak dapat dibatalkan.';
+    }
+
+    order.status = 'dibatalkan';
+    order.alasanBatal = (reason != null && reason.trim().isNotEmpty)
+        ? reason.trim()
+        : 'Dibatalkan oleh pengguna sebelum serah terima.';
+    order.updatedAt = DateTime.now();
+
+    final ProductModel? prod = findProductById(order.productId);
+    if (prod != null) {
+      prod.terjual = false;
+    }
+
+    flashWarning =
+        'Pesanan ${order.kodeInvoice} dibatalkan dan stok barang kembali aktif di katalog.';
+    notifyListeners();
+    return null;
   }
 
   void updateOrderStatus(int orderId, String newStatus) {
     for (final o in orders) {
       if (o.id == orderId) {
         o.status = newStatus;
+        o.updatedAt = DateTime.now();
+        final ProductModel? prod = findProductById(o.productId);
+        if (prod != null) {
+          prod.terjual = newStatus != 'dibatalkan';
+        }
         flashSuccess =
-            'Status pesanan #$orderId diubah menjadi ${newStatus.toUpperCase()}.';
+            'Status pesanan ${o.kodeInvoice} diubah menjadi ${o.statusLabel}.';
         break;
       }
     }
     notifyListeners();
+  }
+
+  List<OrderModel> get myBuyerOrders {
+    if (currentUser == null) return const <OrderModel>[];
+    return orders.where((o) => o.buyerId == currentUser!.id).toList();
+  }
+
+  List<OrderModel> get mySellerOrders {
+    if (currentUser == null) return const <OrderModel>[];
+    return orders.where((o) => o.sellerId == currentUser!.id).toList();
+  }
+
+  List<OrderModel> get filteredAdminOrders {
+    final String q = adminOrderSearch.trim().toLowerCase();
+    return orders.where((o) {
+      final bool statusMatch =
+          adminOrderStatusFilter == 'all' || o.status == adminOrderStatusFilter;
+      if (!statusMatch) return false;
+      if (q.isEmpty) return true;
+      final ProductModel? p = findProductById(o.productId);
+      final String prodName = p?.namaBarang.toLowerCase() ?? '';
+      return o.kodeInvoice.toLowerCase().contains(q) ||
+          o.namaPenerima.toLowerCase().contains(q) ||
+          o.titikCod.toLowerCase().contains(q) ||
+          prodName.contains(q);
+    }).toList();
   }
 
   void adminUpdateProduct({
@@ -1077,7 +1468,7 @@ class CampusTradeState extends ChangeNotifier {
         p.kategori = kategori;
         p.statusVerifikasi = statusVerifikasi;
         p.harga = harga;
-        p.hargaAsli = hargaAsli > 0 ? hargaAsli : (harga * 1.5).round();
+        p.hargaAsli = hargaAsli > harga ? hargaAsli : harga;
         p.biayaVerifikasi = biayaVerifikasi;
         p.biayaOngkir = biayaOngkir;
         p.kondisi = kondisi.trim();
@@ -1085,7 +1476,7 @@ class CampusTradeState extends ChangeNotifier {
         p.titikCod = titikCod.trim();
         p.catatanQcAdmin = catatanQcAdmin.trim();
         p.deskripsi = deskripsi.trim();
-        flashSuccess = 'Data unit #$id (${p.namaBarang}) berhasil diperbarui.';
+        flashSuccess = 'Data barang #$id (${p.namaBarang}) berhasil diperbarui.';
         break;
       }
     }
@@ -1101,6 +1492,54 @@ class CampusTradeState extends ChangeNotifier {
       products.where((p) => p.statusVerifikasi == 'approved').length;
   int get countPendingProducts =>
       products.where((p) => p.statusVerifikasi == 'pending').length;
+  int get countRejectedProducts =>
+      products.where((p) => p.statusVerifikasi == 'rejected').length;
+
+  int get countPendingOrders => orders
+      .where((o) =>
+          o.status == 'menunggu_pembayaran' ||
+          o.status == 'diajukan' ||
+          o.status == 'verifikasi_admin')
+      .length;
+
+  int get countScheduledOrders =>
+      orders.where((o) => o.status == 'dijadwalkan').length;
+
+  int get countCompletedOrders =>
+      orders.where((o) => o.status == 'selesai').length;
+
+  int get escrowHeldAmount => orders
+      .where((o) =>
+          o.status == 'verifikasi_admin' || o.status == 'dijadwalkan')
+      .fold(0, (sum, o) => sum + o.totalBayar);
+
+  int get realizedAdminFeeRevenue => orders
+      .where((o) => o.status == 'selesai')
+      .fold(0, (sum, o) => sum + o.feeAdmin);
+
+  void adminApproveAndScheduleOrder({
+    required int orderId,
+    String? titikCod,
+    String? jadwalSerahTerima,
+    String? manualPaymentRef,
+  }) {
+    final OrderModel? order = findOrderById(orderId);
+    if (order == null) return;
+    if (titikCod != null && titikCod.trim().isNotEmpty) {
+      order.titikCod = titikCod.trim();
+    }
+    if (jadwalSerahTerima != null && jadwalSerahTerima.trim().isNotEmpty) {
+      order.jadwalSerahTerima = jadwalSerahTerima.trim();
+    }
+    if (manualPaymentRef != null && manualPaymentRef.trim().isNotEmpty) {
+      order.buktiPembayaranRef = manualPaymentRef.trim();
+    }
+    order.status = 'dijadwalkan';
+    order.updatedAt = DateTime.now();
+    flashSuccess =
+        'Pesanan ${order.kodeInvoice} telah diverifikasi dan dijadwalkan untuk serah terima.';
+    notifyListeners();
+  }
 
   int get totalValuation => products
       .where((p) => p.statusVerifikasi == 'approved')
@@ -1133,9 +1572,7 @@ class CampusTradeState extends ChangeNotifier {
   List<UserModel> get onlineUsersList {
     final DateTime cutoff =
         DateTime.now().subtract(const Duration(minutes: 15));
-    return users
-        .where((u) => u.lastActivity.isAfter(cutoff))
-        .toList()
+    return users.where((u) => u.lastActivity.isAfter(cutoff)).toList()
       ..sort((a, b) => b.lastActivity.compareTo(a.lastActivity));
   }
 
@@ -1149,6 +1586,7 @@ class CampusTradeState extends ChangeNotifier {
     return {for (final e in entries) e.key: e.value};
   }
 
+  /// Hanya menghitung kunjungan tercatat nyata dari visitorLogs (tanpa angka buatan - R-17)
   List<MapEntry<String, int>> get weeklyVisitSeries {
     final DateTime now = DateTime.now();
     const List<String> dayNames = [
@@ -1160,7 +1598,6 @@ class CampusTradeState extends ChangeNotifier {
       'Sab',
       'Min'
     ];
-    final List<int> baseline = [18, 24, 21, 29, 26, 32, 35];
     final List<MapEntry<String, int>> result = [];
 
     for (int i = 6; i >= 0; i--) {
@@ -1174,8 +1611,7 @@ class CampusTradeState extends ChangeNotifier {
               v.visitedAt.month == d.month &&
               v.visitedAt.day == d.day)
           .length;
-      final int displayCount = loggedCount + baseline[6 - i];
-      result.add(MapEntry('$dayLabel ($dateStr)', displayCount));
+      result.add(MapEntry('$dayLabel ($dateStr)', loggedCount));
     }
     return result;
   }
@@ -1231,7 +1667,8 @@ class CampusTradeState extends ChangeNotifier {
           : s == 'approved'
               ? 2
               : 3;
-      final int cmp = rank(a.statusVerifikasi).compareTo(rank(b.statusVerifikasi));
+      final int cmp =
+          rank(a.statusVerifikasi).compareTo(rank(b.statusVerifikasi));
       if (cmp != 0) return cmp;
       return b.id.compareTo(a.id);
     });
@@ -1258,7 +1695,7 @@ class CampusTradeState extends ChangeNotifier {
         u.verifiedAt = DateTime.now();
         u.verifiedBy = currentUser?.id ?? 4;
         flashSuccess =
-            'Akun mahasiswa ${u.nama} (@${u.username}) telah DISETUJUI dan aktif!';
+            'Akun mahasiswa ${u.nama} (@${u.username}) telah disetujui dan aktif.';
         break;
       }
     }
@@ -1293,13 +1730,14 @@ class CampusTradeState extends ChangeNotifier {
     final String uClean = username.trim().toLowerCase().replaceAll('@', '');
     final String nimClean = nim.trim();
     if (users.any((u) => u.username.toLowerCase() == uClean)) {
-      return 'Username sudah terdaftar!';
+      return 'Username sudah terdaftar.';
     }
     if (users.any((u) => u.nim.toLowerCase() == nimClean.toLowerCase())) {
-      return 'NIM sudah terdaftar!';
+      return 'NIM sudah terdaftar.';
     }
-    final int nextId =
-        users.isEmpty ? 1 : (users.map((e) => e.id).reduce((a, b) => a > b ? a : b) + 1);
+    final int nextId = users.isEmpty
+        ? 1
+        : (users.map((e) => e.id).reduce((a, b) => a > b ? a : b) + 1);
     users.add(
       UserModel(
         id: nextId,
@@ -1314,7 +1752,7 @@ class CampusTradeState extends ChangeNotifier {
         role: role,
       ),
     );
-    flashSuccess = 'Akun @$uClean berhasil ditambahkan secara manual.';
+    flashSuccess = 'Akun @$uClean berhasil ditambahkan.';
     notifyListeners();
     return null;
   }
@@ -1366,7 +1804,6 @@ class CampusTradeState extends ChangeNotifier {
     notifyListeners();
   }
 
-  // COD Spot CRUD
   void toggleCodSpotStatus(int id) {
     for (final s in codSpots) {
       if (s.id == id) {
@@ -1437,8 +1874,7 @@ class CampusTradeState extends ChangeNotifier {
 
   void updatePlatformSettings(Map<String, String> updated) {
     platformSettings.addAll(updated);
-    flashSuccess =
-        'Konfigurasi tarif fee, ongkir, & rekber berhasil disimpan secara instan.';
+    flashSuccess = 'Konfigurasi tarif fee, ongkir, dan rekber berhasil disimpan.';
     notifyListeners();
   }
 }

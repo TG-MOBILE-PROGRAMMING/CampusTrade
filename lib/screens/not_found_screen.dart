@@ -3,7 +3,7 @@ import '../state/app_state.dart';
 import '../theme/swiss_theme.dart';
 
 /// ============================================================================
-/// 404 NOT FOUND SCREEN (404.PHP PARITY)
+/// 404 NOT FOUND SCREEN
 /// ============================================================================
 class NotFoundScreen extends StatefulWidget {
   final CampusTradeState appState;
@@ -37,13 +37,6 @@ class _NotFoundScreenState extends State<NotFoundScreen> {
                 color: SwissColors.canvasPure,
                 borderRadius: BorderRadius.circular(16),
                 border: Border.all(color: SwissColors.borderHairline),
-                boxShadow: const [
-                  BoxShadow(
-                    color: Color(0x0A000000),
-                    blurRadius: 16,
-                    offset: Offset(0, 4),
-                  ),
-                ],
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -53,46 +46,54 @@ class _NotFoundScreenState extends State<NotFoundScreen> {
                     padding:
                         const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                     decoration: BoxDecoration(
-                      color: SwissColors.dangerRose.withValues(alpha: 0.08),
-                      borderRadius: BorderRadius.circular(999),
-                      border: Border.all(color: SwissColors.dangerRose.withValues(alpha: 0.2)),
+                      color: SwissColors.rose50,
+                      borderRadius: BorderRadius.circular(6),
+                      border: Border.all(color: SwissColors.rose200),
                     ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Container(
-                          width: 6,
-                          height: 6,
-                          decoration: const BoxDecoration(
-                            color: SwissColors.dangerRose,
-                            shape: BoxShape.circle,
-                          ),
-                        ),
-                        const SizedBox(width: 6),
-                        Text(
-                          'HTTP STATUS // 404 NOT FOUND',
-                          style: SwissTheme.mono(
-                              size: 10,
-                              weight: FontWeight.w700,
-                              color: SwissColors.dangerRose),
-                        ),
-                      ],
+                    child: Text(
+                      'STATUS 404: HALAMAN TIDAK DITEMUKAN',
+                      style: SwissTheme.mono(
+                        size: 10,
+                        weight: FontWeight.w700,
+                        color: SwissColors.dangerRose,
+                      ),
                     ),
                   ),
                   const SizedBox(height: 14),
-                  Text('404.', style: SwissTheme.display(size: 46, color: SwissColors.inkPrimary)),
+                  Text(
+                    '404.',
+                    style: SwissTheme.display(
+                      size: 44,
+                      color: SwissColors.inkPrimary,
+                    ),
+                  ),
                   const SizedBox(height: 6),
                   Text(
-                    'Halaman atau Unit Inventaris Tidak Ditemukan',
-                    style: SwissTheme.display(size: 17, color: SwissColors.inkPrimary),
+                    'Halaman atau Barang Tidak Tersedia',
+                    style: SwissTheme.display(
+                      size: 17,
+                      color: SwissColors.inkPrimary,
+                    ),
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    'Tautan yang Anda akses kemungkinan telah ditarik dari katalog karena unit sudah terjual, atau alamat URL tidak terdaftar pada platform CampusTrade.',
+                    'Tautan yang Anda tuju kemungkinan sudah ditarik dari katalog karena unit terjual, atau alamat halaman tidak terdaftar di CampusTrade.',
                     style: SwissTheme.sans(
-                        size: 12, color: SwissColors.inkSecondary, height: 1.5),
+                      size: 12,
+                      color: SwissColors.inkSecondary,
+                      height: 1.5,
+                    ),
                   ),
                   const SizedBox(height: 18),
+                  Text(
+                    'Cari Barang di Katalog',
+                    style: SwissTheme.sans(
+                      size: 12,
+                      weight: FontWeight.w600,
+                      color: SwissColors.inkPrimary,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
                   Row(
                     children: [
                       Expanded(
@@ -101,22 +102,16 @@ class _NotFoundScreenState extends State<NotFoundScreen> {
                           child: TextField(
                             controller: _searchCtrl,
                             textAlignVertical: TextAlignVertical.center,
-                            style: SwissTheme.sans(size: 12, color: SwissColors.inkPrimary),
-                            decoration: InputDecoration(
-                              hintText: 'Cari kasur, dispenser, meja lipat...',
-                              hintStyle: SwissTheme.sans(size: 12, color: SwissColors.inkMuted),
+                            style: SwissTheme.sans(
+                              size: 12,
+                              color: SwissColors.inkPrimary,
+                            ),
+                            decoration: const InputDecoration(
+                              hintText: 'Kasur, dispenser, meja lipat...',
                               isDense: true,
-                              contentPadding: const EdgeInsets.symmetric(
-                                  horizontal: 14, vertical: 0),
-                              filled: true,
-                              fillColor: SwissColors.canvasWarm,
-                              enabledBorder: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(999),
-                                borderSide: const BorderSide(color: SwissColors.borderHairline),
-                              ),
-                              focusedBorder: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(999),
-                                borderSide: const BorderSide(color: SwissColors.inkPrimary, width: 1.5),
+                              contentPadding: EdgeInsets.symmetric(
+                                horizontal: 14,
+                                vertical: 0,
                               ),
                             ),
                           ),
@@ -128,56 +123,17 @@ class _NotFoundScreenState extends State<NotFoundScreen> {
                           widget.appState.setSearchKeyword(_searchCtrl.text);
                           widget.appState.navigateTo('catalog');
                         },
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: SwissColors.rauschCoral,
-                          foregroundColor: SwissColors.white,
-                          elevation: 0,
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 18, vertical: 14),
-                          shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(999)),
-                        ),
-                        child: Text(
-                          'Cari',
-                          style: SwissTheme.sans(size: 12, weight: FontWeight.w700),
-                        ),
+                        child: const Text('Cari'),
                       ),
                     ],
                   ),
-                  const SizedBox(height: 14),
+                  const SizedBox(height: 12),
                   SizedBox(
                     width: double.infinity,
                     child: OutlinedButton(
                       onPressed: () => widget.appState.navigateTo('catalog'),
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: SwissColors.inkPrimary,
-                        side: const BorderSide(color: SwissColors.borderHairline),
-                        padding: const EdgeInsets.symmetric(vertical: 13),
-                        shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(999)),
-                      ),
-                      child: Text(
-                        'Kembali ke Katalog Utama',
-                        style: SwissTheme.sans(size: 13, weight: FontWeight.w600),
-                      ),
+                      child: const Text('Kembali ke Katalog Utama'),
                     ),
-                  ),
-                  const Padding(
-                    padding: EdgeInsets.symmetric(vertical: 16),
-                    child: Divider(height: 1, color: SwissColors.borderHairline),
-                  ),
-                  Wrap(
-                    alignment: WrapAlignment.spaceBetween,
-                    spacing: 8,
-                    runSpacing: 4,
-                    children: [
-                      Text('CAMPUSTRADE // BURSA MAHASISWA',
-                          style: SwissTheme.mono(
-                              size: 10, color: SwissColors.inkMuted)),
-                      Text('HARDENED SERVER',
-                          style: SwissTheme.mono(
-                              size: 10, color: SwissColors.inkMuted)),
-                    ],
                   ),
                 ],
               ),

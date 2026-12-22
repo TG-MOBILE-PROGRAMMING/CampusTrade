@@ -1,7 +1,7 @@
 import 'dart:math' as math;
 
 /// ============================================================================
-/// DATA MODELS: CAMPUSTRADE UPI YPTK PADANG (SCHEMA.SQL PARITY)
+/// DATA MODELS: CAMPUSTRADE UPI YPTK PADANG
 /// ============================================================================
 
 class UserModel {
@@ -43,6 +43,11 @@ class UserModel {
   String get initials {
     final String clean = nama.trim();
     if (clean.isEmpty) return 'CT';
+    final List<String> parts =
+        clean.split(RegExp(r'\s+')).where((s) => s.isNotEmpty).toList();
+    if (parts.length >= 2) {
+      return '${parts[0][0]}${parts[1][0]}'.toUpperCase();
+    }
     if (clean.length == 1) return clean.toUpperCase();
     return clean.substring(0, 2).toUpperCase();
   }
@@ -105,6 +110,7 @@ class ProductModel {
   String deskripsi;
   String foto;
   String statusVerifikasi; // 'pending', 'approved', 'rejected'
+  bool terjual; // true jika barang sedang dalam pesanan aktif / sudah terjual
   DateTime createdAt;
 
   // Joined Seller Details
@@ -135,6 +141,7 @@ class ProductModel {
     required this.deskripsi,
     required this.foto,
     this.statusVerifikasi = 'approved',
+    this.terjual = false,
     DateTime? createdAt,
     this.namaPenjual = 'Mahasiswa UPI YPTK',
     this.nimPenjual = '-',
@@ -142,19 +149,26 @@ class ProductModel {
     this.waPenjual = '6281234567890',
   }) : createdAt = createdAt ?? DateTime.now();
 
+  bool get isAvailable => statusVerifikasi == 'approved' && !terjual;
+
+  bool get allowsPickup =>
+      metodePengiriman == 'semua' || metodePengiriman == 'jemput_mandiri';
+
+  bool get allowsCourier =>
+      metodePengiriman == 'semua' || metodePengiriman == 'kurir_admin';
+
   int get effectiveOriginalPrice =>
-      hargaAsli > harga ? hargaAsli : (harga * 1.5).round();
+      hargaAsli > harga ? hargaAsli : harga;
 
   int get savingsPercent {
-    final int orig = effectiveOriginalPrice;
-    if (orig <= 0) return 0;
-    return ((1.0 - (harga / orig)) * 100).round().clamp(1, 95);
+    if (hargaAsli <= harga || hargaAsli <= 0) return 0;
+    return ((1.0 - (harga / hargaAsli)) * 100).round().clamp(1, 95);
   }
 
   double get distanceToCampusKm =>
       calculateDistance(campusLat, campusLng, latitude, longitude);
 
-  /// Rumus Haversine dalam Kilometer (sama persis dengan Product::calculateDistance di PHP)
+  /// Rumus Haversine dalam Kilometer
   static double calculateDistance(
       double lat1, double lon1, double lat2, double lon2) {
     const double earthRadius = 6371.0;
@@ -175,36 +189,127 @@ class ProductModel {
   static double _deg2rad(double deg) => deg * (math.pi / 180.0);
 }
 
+class CartItemModel {
+  final int productId;
+  bool isSelected;
+  final DateTime addedAt;
+
+  CartItemModel({
+    required this.productId,
+    this.isSelected = true,
+    DateTime? addedAt,
+  }) : addedAt = addedAt ?? DateTime.now();
+}
+
 class OrderModel {
   final int id;
+  final String kodeInvoice;
   final int productId;
   final int? buyerId;
   final int? sellerId;
   final String metodePenyerahan; // 'jemput_admin', 'antar_admin'
-  final String titikCod;
-  final String? alamatAntar;
+  final String metodePembayaran; // 'rekber_transfer', 'rekber_qris', 'cod_tunai_pos'
+  String titikCod;
+  String? alamatAntar;
+  String jadwalSerahTerima;
+  final String namaPenerima;
+  final String kontakPenerima;
+  final String catatanPembeli;
   final int hargaBarang;
   final int feeAdmin;
   final int ongkir;
   final int totalBayar;
-  String status; // 'diajukan', 'verifikasi_admin', 'dijadwalkan', 'selesai', 'dibatalkan'
+  // 'menunggu_pembayaran', 'diajukan', 'verifikasi_admin', 'dijadwalkan', 'selesai', 'dibatalkan'
+  String status;
+  String? buktiPembayaranRef;
+  String? alasanBatal;
   final DateTime createdAt;
+  DateTime updatedAt;
 
   OrderModel({
     required this.id,
+    String? kodeInvoice,
     required this.productId,
     this.buyerId,
     this.sellerId,
     required this.metodePenyerahan,
+    this.metodePembayaran = 'rekber_transfer',
     required this.titikCod,
     this.alamatAntar,
+    this.jadwalSerahTerima = 'Sore Selesai Kuliah (16.00 - 17.30 WIB)',
+    this.namaPenerima = 'Mahasiswa Terverifikasi',
+    this.kontakPenerima = '-',
+    this.catatanPembeli = '',
     required this.hargaBarang,
     required this.feeAdmin,
     required this.ongkir,
     required this.totalBayar,
     this.status = 'diajukan',
+    this.buktiPembayaranRef,
+    this.alasanBatal,
     DateTime? createdAt,
-  }) : createdAt = createdAt ?? DateTime.now();
+    DateTime? updatedAt,
+  })  : kodeInvoice = kodeInvoice ??
+            'INV/CT-${id.toString().padLeft(4, '0')}',
+        createdAt = createdAt ?? DateTime.now(),
+        updatedAt = updatedAt ?? (createdAt ?? DateTime.now());
+
+  String get paymentMethodLabel {
+    switch (metodePembayaran) {
+      case 'rekber_transfer':
+        return 'Transfer Rekber Bank Nagari / BSI';
+      case 'rekber_qris':
+        return 'QRIS & E-Wallet Rekber (DANA / GoPay)';
+      case 'cod_tunai_pos':
+        return 'Tunai Terverifikasi di Pos Rekber Kampus';
+      default:
+        return metodePembayaran;
+    }
+  }
+
+  String get deliveryMethodLabel {
+    return metodePenyerahan == 'antar_admin'
+        ? 'Diantar Kurir Mahasiswa ke Kos'
+        : 'Jemput Mandiri di Titik COD Kampus';
+  }
+
+  String get statusLabel {
+    switch (status) {
+      case 'menunggu_pembayaran':
+        return 'Menunggu Pembayaran';
+      case 'diajukan':
+        return 'Menunggu Konfirmasi Admin';
+      case 'verifikasi_admin':
+        return 'Verifikasi Pembayaran & QC';
+      case 'dijadwalkan':
+        return metodePenyerahan == 'antar_admin'
+            ? 'Sedang Diantar Kurir'
+            : 'Siap Serah Terima COD';
+      case 'selesai':
+        return 'Pesanan Selesai';
+      case 'dibatalkan':
+        return 'Dibatalkan';
+      default:
+        return status.toUpperCase();
+    }
+  }
+
+  int get progressStep {
+    switch (status) {
+      case 'menunggu_pembayaran':
+        return 0;
+      case 'diajukan':
+      case 'verifikasi_admin':
+        return 1;
+      case 'dijadwalkan':
+        return 2;
+      case 'selesai':
+        return 3;
+      case 'dibatalkan':
+      default:
+        return -1;
+    }
+  }
 }
 
 class VisitorLogModel {

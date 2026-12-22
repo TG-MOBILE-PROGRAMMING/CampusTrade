@@ -194,7 +194,7 @@ class _GeospatialRadarMapState extends State<GeospatialRadarMap> {
                 );
               }),
 
-              // 4. Zoom Controls (Top Left — Uber High Contrast)
+              // 4. Zoom Controls (Top Left: High Contrast)
               Positioned(
                 top: 12,
                 left: 12,
@@ -239,7 +239,7 @@ class _GeospatialRadarMapState extends State<GeospatialRadarMap> {
                 ),
               ),
 
-              // 5. Coordinate Telemetry Badge (Top Right — Uber High Contrast)
+              // 5. Coordinate Telemetry Badge (Top Right: High Contrast)
               Positioned(
                 top: 12,
                 right: 12,
