@@ -4,15 +4,20 @@ import '../models/models.dart';
 import '../state/app_state.dart';
 import '../theme/swiss_theme.dart';
 import '../widgets/geospatial_map_widget.dart';
+import '../widgets/product_image_box.dart';
+import 'admin_detail_pages.dart';
+import 'auth_screen.dart';
+import 'sell_product_screen.dart';
 
 /// ============================================================================
-/// ADMIN CMS CONSOLE: 5 FULL-WIDTH RESPONSIVE MODULES (LINEAR DARK MODE)
+/// ADMIN CMS CONSOLE: 6 ONLINE-SHOP OPERATIONAL MODULES (WCAG AA DARK CONSOLE)
 /// ============================================================================
-/// 1. Ringkasan & Trafik (admin/index.php)
-/// 2. Inventaris & QC Barang (admin/products.php)
-/// 3. Verifikasi KTM & User (admin/users.php)
-/// 4. Zona Titik COD Resmi (admin/cod_spots.php)
-/// 5. Tarif Fee & Ongkir (admin/settings.php)
+/// 1. Ringkasan & Trafik     : Antrean tindakan prioritas, KPI Rekber, & grafik nyata
+/// 2. Transaksi & Rekber     : Verifikasi pembayaran, penjadwalan COD/kurir, & pencairan
+/// 3. Inventaris & QC Barang : Inspeksi fisik, persetujuan/penolakan QC, & tambah unit
+/// 4. Verifikasi KTM & User  : Pemeriksaan berkas KTM/KRS, tambah/edit akun, & sandi
+/// 5. Zona Titik COD Resmi   : Pemetaan pinpoint titik temu aman & status aktif/nonaktif
+/// 6. Tarif Fee & Ongkir     : Konfigurasi biaya Rekber, ongkir kurir, & rekening bank
 class AdminCmsScreen extends StatefulWidget {
   final CampusTradeState appState;
   const AdminCmsScreen({super.key, required this.appState});
@@ -23,9 +28,28 @@ class AdminCmsScreen extends StatefulWidget {
 
 class _AdminCmsScreenState extends State<AdminCmsScreen> {
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
+  bool _isSidebarCollapsed = false;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.appState.addListener(_onStateChanged);
+  }
+
+  void _onStateChanged() {
+    if (mounted) setState(() {});
+  }
+
+  @override
+  void dispose() {
+    widget.appState.removeListener(_onStateChanged);
+    super.dispose();
+  }
 
   String get _currentTabLabel {
     switch (widget.appState.currentAdminTab) {
+      case 'orders':
+        return 'Transaksi & Rekber';
       case 'products':
         return 'Inventaris & QC Barang';
       case 'users':
@@ -41,214 +65,328 @@ class _AdminCmsScreenState extends State<AdminCmsScreen> {
 
   String get _currentTabSubtitle {
     switch (widget.appState.currentAdminTab) {
+      case 'orders':
+        return 'Verifikasi Pembayaran Checkout, Jadwal COD/Kurir, & Pencairan Dana Penjual';
       case 'products':
-        return 'Kurasi & Quality Control Inventaris Kos (Platform CampusTrade)';
+        return 'Inspeksi Kelayakan Fisik Barang Kos & Moderasi Katalog Publik';
       case 'users':
-        return 'Verifikasi Berkas KTM/KRS Mahasiswa (Platform CampusTrade)';
+        return 'Validasi Kartu Tanda Mahasiswa (KTM/KRS) & Manajemen Otoritas Akun';
       case 'cod_spots':
-        return 'Pemetaan Titik Temu Transaksi Aman Mahasiswa Sekitar Kampus Target';
+        return 'Pengelolaan Titik Serah Terima Aman di Sekitar Kampus UPI YPTK';
       case 'settings':
-        return 'Konfigurasi Parameter Fee Verifikasi, Ongkir & Rekber CampusTrade';
+        return 'Pengaturan Tarif Rekber, Formula Kurir Kos, & Rekening Bersama';
       default:
-        return 'Telemetri Real-Time & Aktivitas Platform CampusTrade';
+        return 'Pusat Kendali Operasional Online Shop & Rekber CampusTrade';
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final double width = MediaQuery.of(context).size.width;
-    final bool isDesktop = width >= 960;
-
-    return Scaffold(
-      key: _scaffoldKey,
-      backgroundColor: SwissColors.adminVoid,
-      drawer: isDesktop
-          ? null
-          : Drawer(
-              backgroundColor: SwissColors.adminPanel,
-              clipBehavior: Clip.antiAlias,
-              shape: const RoundedRectangleBorder(
-                borderRadius: BorderRadius.horizontal(right: Radius.circular(16)),
-              ),
-              child: SafeArea(
-                top: true,
-                bottom: true,
-                child: _buildSidebar(isDrawer: true),
-              ),
-            ),
-      body: SafeArea(
-        top: true,
-        bottom: true,
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            if (isDesktop)
-              SizedBox(
-                width: 256,
+    final user = widget.appState.currentUser;
+    if (user == null || user.role != 'admin') {
+      return Theme(
+        data: SwissTheme.darkAdminTheme,
+        child: Scaffold(
+          backgroundColor: SwissColors.adminVoid,
+          body: Center(
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 440),
                 child: Container(
-                  decoration: const BoxDecoration(
+                  padding: const EdgeInsets.all(24),
+                  decoration: BoxDecoration(
                     color: SwissColors.adminPanel,
-                    border: Border(right: BorderSide(color: SwissColors.adminHairline)),
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: SwissColors.adminHairline),
                   ),
-                  clipBehavior: Clip.antiAlias,
-                  child: _buildSidebar(),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(
+                        Icons.lock_person_outlined,
+                        size: 42,
+                        color: SwissColors.adminTextRose,
+                      ),
+                      const SizedBox(height: 14),
+                      Text(
+                        'Akses Terkunci Khusus Administrator',
+                        textAlign: TextAlign.center,
+                        style: SwissTheme.display(
+                          size: 17,
+                          color: SwissColors.adminTextHigh,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        user == null
+                            ? 'Anda belum masuk akun. Masuk menggunakan kredensial Administrator untuk membuka Konsol Operasional CampusTrade.'
+                            : 'Akun @${user.username} berperan sebagai Mahasiswa dan tidak memiliki izin membuka Konsol Admin CMS.',
+                        textAlign: TextAlign.center,
+                        style: SwissTheme.sans(
+                          size: 12,
+                          height: 1.45,
+                          color: SwissColors.adminTextLow,
+                        ),
+                      ),
+                      const SizedBox(height: 20),
+                      if (user == null) ...[
+                        SizedBox(
+                          width: double.infinity,
+                          child: ElevatedButton.icon(
+                            onPressed: () {
+                              Navigator.of(context).push(
+                                MaterialPageRoute(
+                                  builder: (_) => AuthScreen(
+                                    appState: widget.appState,
+                                    redirectReason:
+                                        'Masuk dengan akun @admin untuk mengelola konsol Rekber & QC.',
+                                  ),
+                                ),
+                              );
+                            },
+                            icon: const Icon(Icons.login, size: 18),
+                            label: const Text('Masuk Akun Administrator'),
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                      ],
+                      SizedBox(
+                        width: double.infinity,
+                        child: OutlinedButton.icon(
+                          onPressed: () =>
+                              widget.appState.navigateTo('catalog'),
+                          icon: const Icon(Icons.storefront_outlined, size: 17),
+                          label: const Text('Kembali ke Katalog Publik'),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
-            Expanded(
-              child: Column(
-                children: [
-                  _buildAdminNavbar(isDesktop),
-                  _buildFlashBanner(),
-                  Expanded(
-                    child: SingleChildScrollView(
-                      padding: EdgeInsets.all(isDesktop ? 28 : 16),
-                      child: _buildActiveTabContent(width),
+            ),
+          ),
+        ),
+      );
+    }
+
+    final double width = MediaQuery.of(context).size.width;
+    final bool isDesktop = width >= 1024;
+    final double sidebarWidth = _isSidebarCollapsed ? 76 : 258;
+
+    return Theme(
+      data: SwissTheme.darkAdminTheme,
+      child: Scaffold(
+        key: _scaffoldKey,
+        backgroundColor: SwissColors.adminVoid,
+        drawer: isDesktop
+            ? null
+            : Drawer(
+                backgroundColor: SwissColors.adminPanel,
+                clipBehavior: Clip.antiAlias,
+                shape: const RoundedRectangleBorder(
+                  borderRadius:
+                      BorderRadius.horizontal(right: Radius.circular(16)),
+                ),
+                child: SafeArea(
+                  child: _buildSidebar(isDrawer: true, collapsed: false),
+                ),
+              ),
+        body: SafeArea(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (isDesktop)
+                AnimatedContainer(
+                  duration: const Duration(milliseconds: 180),
+                  width: sidebarWidth,
+                  decoration: const BoxDecoration(
+                    color: SwissColors.adminPanel,
+                    border: Border(
+                      right: BorderSide(color: SwissColors.adminHairline),
                     ),
                   ),
-                ],
+                  clipBehavior: Clip.antiAlias,
+                  child: _buildSidebar(
+                    isDrawer: false,
+                    collapsed: _isSidebarCollapsed,
+                  ),
+                ),
+              Expanded(
+                child: Column(
+                  children: [
+                    _buildAdminNavbar(isDesktop),
+                    if (!isDesktop) _buildMobileQuickTabsBar(),
+                    _buildFlashBanner(),
+                    Expanded(
+                      child: SingleChildScrollView(
+                        padding: EdgeInsets.all(isDesktop ? 24 : 16),
+                        child: _buildActiveTabContent(width),
+                      ),
+                    ),
+                  ],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
   }
 
-  Widget _buildSidebar({bool isDrawer = false}) {
+  Widget _buildSidebar({required bool isDrawer, required bool collapsed}) {
     final s = widget.appState;
+    final int pendingOrders = s.countPendingOrders;
     final int pendingProd = s.countPendingProducts;
     final int pendingKtm = s.countPendingUsers;
 
     return Container(
       color: SwissColors.adminPanel,
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // Brand Header
+          // Brand & Collapse Toggle Header
           Container(
             height: 64,
-            padding: const EdgeInsets.symmetric(horizontal: 16),
+            padding: EdgeInsets.symmetric(horizontal: collapsed ? 8 : 14),
             decoration: const BoxDecoration(
-              border: Border(bottom: BorderSide(color: SwissColors.adminHairline)),
+              border:
+                  Border(bottom: BorderSide(color: SwissColors.adminHairline)),
             ),
             child: Row(
+              mainAxisAlignment: collapsed
+                  ? MainAxisAlignment.center
+                  : MainAxisAlignment.spaceBetween,
               children: [
-                Expanded(
-                  child: InkWell(
-                    onTap: () {
-                      if (isDrawer) Navigator.pop(context);
-                      s.setAdminTab('dashboard');
-                    },
-                    borderRadius: BorderRadius.circular(8),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Container(
-                          width: 36,
-                          height: 36,
-                          decoration: BoxDecoration(
-                            color: SwissColors.linearLavender,
-                            borderRadius: BorderRadius.circular(10),
-                            boxShadow: const [
-                              BoxShadow(
-                                color: Color(0x336366F1),
-                                blurRadius: 10,
-                                offset: Offset(0, 3),
+                if (!collapsed)
+                  Expanded(
+                    child: InkWell(
+                      onTap: () {
+                        if (isDrawer) Navigator.pop(context);
+                        s.setAdminTab('dashboard');
+                      },
+                      borderRadius: BorderRadius.circular(8),
+                      child: Row(
+                        children: [
+                          Container(
+                            width: 36,
+                            height: 36,
+                            decoration: BoxDecoration(
+                              color: SwissColors.adminPrimaryBtn,
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            alignment: Alignment.center,
+                            child: Text(
+                              'CT',
+                              style: SwissTheme.display(
+                                size: 13.5,
+                                weight: FontWeight.w800,
+                                color: SwissColors.white,
                               ),
-                            ],
+                            ),
                           ),
-                          alignment: Alignment.center,
-                          child: Text(
-                            'CT',
-                            style: SwissTheme.display(
-                                size: 14, weight: FontWeight.w800, color: SwissColors.white),
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        Flexible(
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Flexible(
-                                    child: Text(
-                                      'CampusTrade',
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: SwissTheme.display(
-                                          size: 14, weight: FontWeight.w800, color: SwissColors.adminTextHigh),
-                                    ),
+                          const SizedBox(width: 10),
+                          Flexible(
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'CampusTrade',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: SwissTheme.display(
+                                    size: 14,
+                                    weight: FontWeight.w800,
+                                    color: SwissColors.adminTextHigh,
                                   ),
-                                  const SizedBox(width: 6),
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(
-                                        horizontal: 5, vertical: 1.5),
-                                    decoration: BoxDecoration(
-                                      color: SwissColors.linearLavender.withValues(alpha: 0.15),
-                                      borderRadius: BorderRadius.circular(4),
-                                      border: Border.all(color: SwissColors.linearLavender.withValues(alpha: 0.3)),
-                                    ),
-                                    child: Text(
-                                      'CMS',
-                                      style: SwissTheme.mono(
-                                          size: 8,
-                                          weight: FontWeight.w800,
-                                          color: SwissColors.linearLavender),
-                                    ),
+                                ),
+                                Text(
+                                  'KONSOL ADMIN & REKBER',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: SwissTheme.mono(
+                                    size: 8.5,
+                                    color: SwissColors.adminTextLow,
                                   ),
-                                ],
-                              ),
-                              const SizedBox(height: 2),
-                              Text(
-                                'PLATFORM PENGHUBUNG KAMPUS',
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: SwissTheme.mono(
-                                    size: 8, weight: FontWeight.w600, color: SwissColors.adminTextLow),
-                              ),
-                            ],
+                                ),
+                              ],
+                            ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
-                ),
                 if (isDrawer)
                   IconButton(
                     onPressed: () => Navigator.pop(context),
-                    icon: const Icon(Icons.close,
-                        size: 18, color: SwissColors.adminTextLow),
-                    tooltip: 'Tutup Menu',
+                    icon: const Icon(
+                      Icons.close,
+                      size: 19,
+                      color: SwissColors.adminTextHigh,
+                    ),
+                    tooltip: 'Tutup Menu Navigasi',
+                  )
+                else
+                  Semantics(
+                    button: true,
+                    toggled: !collapsed,
+                    label: collapsed
+                        ? 'Perluas bilah navigasi'
+                        : 'Ringkas bilah navigasi',
+                    child: IconButton(
+                      onPressed: () => setState(
+                          () => _isSidebarCollapsed = !_isSidebarCollapsed),
+                      tooltip: collapsed
+                          ? 'Perluas bilah navigasi'
+                          : 'Ringkas bilah navigasi',
+                      icon: Icon(
+                        collapsed
+                            ? Icons.keyboard_double_arrow_right
+                            : Icons.keyboard_double_arrow_left,
+                        size: 20,
+                        color: SwissColors.adminTextLow,
+                      ),
+                    ),
                   ),
               ],
             ),
           ),
 
-          // Navigation Menu
+          // Navigation Destinations
           Expanded(
             child: ListView(
-              physics: const ClampingScrollPhysics(),
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 16),
+              padding: EdgeInsets.symmetric(
+                horizontal: collapsed ? 8 : 12,
+                vertical: 14,
+              ),
               children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
-                  child: Text(
-                    'KONSOL OPERASIONAL',
-                    style: SwissTheme.mono(
-                        size: 9,
+                if (!collapsed)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(10, 0, 10, 8),
+                    child: Text(
+                      'OPERASIONAL ONLINE SHOP',
+                      style: SwissTheme.mono(
+                        size: 9.5,
                         weight: FontWeight.w700,
                         color: SwissColors.adminTextLow,
-                        letterSpacing: 0.5),
+                      ),
+                    ),
                   ),
-                ),
                 _sidebarItem(
                   tab: 'dashboard',
                   icon: Icons.dashboard_outlined,
                   label: 'Ringkasan & Trafik',
                   isDrawer: isDrawer,
+                  collapsed: collapsed,
+                ),
+                _sidebarItem(
+                  tab: 'orders',
+                  icon: Icons.receipt_long_outlined,
+                  label: 'Transaksi & Rekber',
+                  badgeCount: pendingOrders,
+                  isDrawer: isDrawer,
+                  collapsed: collapsed,
                 ),
                 _sidebarItem(
                   tab: 'products',
@@ -256,6 +394,7 @@ class _AdminCmsScreenState extends State<AdminCmsScreen> {
                   label: 'Inventaris & QC Barang',
                   badgeCount: pendingProd,
                   isDrawer: isDrawer,
+                  collapsed: collapsed,
                 ),
                 _sidebarItem(
                   tab: 'users',
@@ -263,38 +402,47 @@ class _AdminCmsScreenState extends State<AdminCmsScreen> {
                   label: 'Verifikasi KTM & User',
                   badgeCount: pendingKtm,
                   isDrawer: isDrawer,
+                  collapsed: collapsed,
                 ),
+                const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 10),
+                  child: Divider(color: SwissColors.adminHairline, height: 1),
+                ),
+                if (!collapsed)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(10, 0, 10, 8),
+                    child: Text(
+                      'LOGISTIK & SISTEM',
+                      style: SwissTheme.mono(
+                        size: 9.5,
+                        weight: FontWeight.w700,
+                        color: SwissColors.adminTextLow,
+                      ),
+                    ),
+                  ),
                 _sidebarItem(
                   tab: 'cod_spots',
                   icon: Icons.location_on_outlined,
                   label: 'Zona Titik COD Resmi',
                   isDrawer: isDrawer,
+                  collapsed: collapsed,
                 ),
                 _sidebarItem(
                   tab: 'settings',
                   icon: Icons.tune_outlined,
                   label: 'Tarif Fee & Ongkir',
                   isDrawer: isDrawer,
+                  collapsed: collapsed,
                 ),
                 const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 14),
+                  padding: EdgeInsets.symmetric(vertical: 10),
                   child: Divider(color: SwissColors.adminHairline, height: 1),
-                ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
-                  child: Text(
-                    'PINTASAN & SISTEM',
-                    style: SwissTheme.mono(
-                        size: 9,
-                        weight: FontWeight.w700,
-                        color: SwissColors.adminTextLow,
-                        letterSpacing: 0.5),
-                  ),
                 ),
                 _externalLinkItem(
                   icon: Icons.storefront_outlined,
-                  label: 'Buka Katalog Publik',
+                  label: 'Lihat Katalog Publik',
                   color: SwissColors.adminTextHigh,
+                  collapsed: collapsed,
                   onTap: () {
                     if (isDrawer) Navigator.pop(context);
                     s.navigateTo('catalog');
@@ -302,8 +450,9 @@ class _AdminCmsScreenState extends State<AdminCmsScreen> {
                 ),
                 _externalLinkItem(
                   icon: Icons.logout,
-                  label: 'Akhiri Sesi Admin',
-                  color: SwissColors.dangerRose,
+                  label: 'Keluar Sesi Admin',
+                  color: SwissColors.adminTextRose,
+                  collapsed: collapsed,
                   onTap: () {
                     if (isDrawer) Navigator.pop(context);
                     s.logout();
@@ -313,79 +462,93 @@ class _AdminCmsScreenState extends State<AdminCmsScreen> {
             ),
           ),
 
-          // Admin Profile Footer
+          // Active Admin Identity Footer
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+            padding: EdgeInsets.symmetric(
+              horizontal: collapsed ? 8 : 14,
+              vertical: 12,
+            ),
             decoration: const BoxDecoration(
               color: SwissColors.adminPanel,
               border: Border(top: BorderSide(color: SwissColors.adminHairline)),
             ),
-            child: Row(
-              children: [
-                Container(
-                  width: 36,
-                  height: 36,
-                  decoration: BoxDecoration(
-                    color: SwissColors.linearLavender.withValues(alpha: 0.15),
-                    borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: SwissColors.linearLavender.withValues(alpha: 0.3)),
-                  ),
-                  alignment: Alignment.center,
-                  child: const Text(
-                    'CT',
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w800,
-                      color: SwissColors.linearLavender,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Tim Verifikator CampusTrade',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: SwissTheme.sans(
-                          size: 12,
-                          weight: FontWeight.w700,
-                          color: SwissColors.adminTextHigh,
+            child: collapsed
+                ? Center(
+                    child: Tooltip(
+                      message:
+                          '${s.currentUser?.nama ?? 'Admin'} (@${s.currentUser?.username ?? 'admin'})',
+                      child: Container(
+                        width: 36,
+                        height: 36,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: SwissColors.adminElevated,
+                          borderRadius: BorderRadius.circular(8),
+                          border:
+                              Border.all(color: SwissColors.adminControlBorder),
+                        ),
+                        child: Text(
+                          s.currentUser?.initials ?? 'CT',
+                          style: SwissTheme.mono(
+                            size: 11,
+                            weight: FontWeight.w700,
+                            color: SwissColors.adminTextIndigo,
+                          ),
                         ),
                       ),
-                      const SizedBox(height: 2),
-                      Row(
-                        children: [
-                          Text(
-                            '@${s.currentUser?.username ?? 'admin'}',
-                            style: SwissTheme.mono(
-                                size: 10, color: SwissColors.adminTextLow),
+                    ),
+                  )
+                : Row(
+                    children: [
+                      Container(
+                        width: 36,
+                        height: 36,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: SwissColors.adminElevated,
+                          borderRadius: BorderRadius.circular(8),
+                          border:
+                              Border.all(color: SwissColors.adminControlBorder),
+                        ),
+                        child: Text(
+                          s.currentUser?.initials ?? 'CT',
+                          style: SwissTheme.mono(
+                            size: 11,
+                            weight: FontWeight.w700,
+                            color: SwissColors.adminTextIndigo,
                           ),
-                          const SizedBox(width: 6),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 5, vertical: 1),
-                            decoration: BoxDecoration(
-                              color: SwissColors.adminAccentEmerald.withValues(alpha: 0.15),
-                              borderRadius: BorderRadius.circular(4),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              s.currentUser?.nama ??
+                                  'Tim Verifikator CampusTrade',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: SwissTheme.sans(
+                                size: 12,
+                                weight: FontWeight.w700,
+                                color: SwissColors.adminTextHigh,
+                              ),
                             ),
-                            child: Text(
-                              'AKTIF',
+                            Text(
+                              '@${s.currentUser?.username ?? 'admin'} • AKTIF',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
                               style: SwissTheme.mono(
-                                  size: 8,
-                                  weight: FontWeight.w800,
-                                  color: SwissColors.adminAccentEmerald),
+                                size: 9.5,
+                                color: SwissColors.adminTextEmerald,
+                              ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
                     ],
                   ),
-                ),
-              ],
-            ),
           ),
         ],
       ),
@@ -397,67 +560,112 @@ class _AdminCmsScreenState extends State<AdminCmsScreen> {
     required IconData icon,
     required String label,
     int badgeCount = 0,
-    bool isDrawer = false,
+    required bool isDrawer,
+    required bool collapsed,
   }) {
     final bool active = widget.appState.currentAdminTab == tab;
+
+    Widget rowContent = Container(
+      constraints: const BoxConstraints(minHeight: 46),
+      padding: EdgeInsets.symmetric(
+        horizontal: collapsed ? 0 : 12,
+        vertical: 10,
+      ),
+      decoration: BoxDecoration(
+        color: active ? SwissColors.adminElevated : Colors.transparent,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(
+          color: active ? SwissColors.adminTextIndigo : Colors.transparent,
+        ),
+      ),
+      child: Row(
+        mainAxisAlignment:
+            collapsed ? MainAxisAlignment.center : MainAxisAlignment.start,
+        children: [
+          if (active && !collapsed) ...[
+            Container(
+              width: 3,
+              height: 18,
+              decoration: BoxDecoration(
+                color: SwissColors.adminTextIndigo,
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
+            const SizedBox(width: 8),
+          ],
+          Badge(
+            isLabelVisible: collapsed && badgeCount > 0,
+            backgroundColor: SwissColors.adminPrimaryBtn,
+            label: Text(
+              '$badgeCount',
+              style: const TextStyle(fontSize: 9, color: Colors.white),
+            ),
+            child: Icon(
+              icon,
+              size: 19,
+              color: active
+                  ? SwissColors.adminTextIndigo
+                  : SwissColors.adminTextLow,
+            ),
+          ),
+          if (!collapsed) ...[
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: SwissTheme.sans(
+                  size: 12,
+                  weight: active ? FontWeight.w700 : FontWeight.w500,
+                  color: active
+                      ? SwissColors.adminTextHigh
+                      : SwissColors.adminTextLow,
+                ),
+              ),
+            ),
+            if (badgeCount > 0)
+              Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 7, vertical: 2.5),
+                decoration: BoxDecoration(
+                  color: active
+                      ? SwissColors.adminPrimaryBtn
+                      : SwissColors.adminVoid,
+                  borderRadius: BorderRadius.circular(6),
+                  border: Border.all(color: SwissColors.adminHairline),
+                ),
+                child: Text(
+                  '$badgeCount',
+                  style: SwissTheme.mono(
+                    size: 10,
+                    weight: FontWeight.w700,
+                    color: SwissColors.white,
+                  ),
+                ),
+              ),
+          ],
+        ],
+      ),
+    );
+
+    if (collapsed) {
+      rowContent = Tooltip(message: label, child: rowContent);
+    }
+
     return Padding(
       padding: const EdgeInsets.only(bottom: 4),
-      child: InkWell(
-        onTap: () {
-          widget.appState.setAdminTab(tab);
-          if (isDrawer) Navigator.pop(context);
-        },
-        borderRadius: BorderRadius.circular(10),
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
-          decoration: BoxDecoration(
-            color: active
-                ? SwissColors.linearLavender.withValues(alpha: 0.15)
-                : Colors.transparent,
-            borderRadius: BorderRadius.circular(10),
-            border: active
-                ? Border.all(
-                    color: SwissColors.linearLavender.withValues(alpha: 0.35))
-                : Border.all(color: Colors.transparent),
-          ),
-          child: Row(
-            children: [
-              Icon(
-                icon,
-                size: 18,
-                color: active ? SwissColors.linearLavender : SwissColors.adminTextLow,
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Text(
-                  label,
-                  style: SwissTheme.sans(
-                    size: 12,
-                    weight: active ? FontWeight.w700 : FontWeight.w500,
-                    color: active ? SwissColors.adminTextHigh : SwissColors.adminTextLow,
-                  ),
-                ),
-              ),
-              if (badgeCount > 0)
-                Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                  decoration: BoxDecoration(
-                    color: active ? SwissColors.linearLavender : SwissColors.adminElevated,
-                    borderRadius: BorderRadius.circular(6),
-                    border: Border.all(color: SwissColors.adminHairline),
-                  ),
-                  child: Text(
-                    '$badgeCount',
-                    style: SwissTheme.mono(
-                      size: 10,
-                      weight: FontWeight.w700,
-                      color: active ? SwissColors.white : SwissColors.adminTextHigh,
-                    ),
-                  ),
-                ),
-            ],
-          ),
+      child: Semantics(
+        button: true,
+        selected: active,
+        label: label,
+        child: InkWell(
+          onTap: () {
+            widget.appState.setAdminTab(tab);
+            if (isDrawer) Navigator.pop(context);
+          },
+          borderRadius: BorderRadius.circular(10),
+          child: rowContent,
         ),
       ),
     );
@@ -467,169 +675,203 @@ class _AdminCmsScreenState extends State<AdminCmsScreen> {
     required IconData icon,
     required String label,
     required Color color,
+    required bool collapsed,
     required VoidCallback onTap,
   }) {
+    Widget child = Container(
+      constraints: const BoxConstraints(minHeight: 46),
+      padding: EdgeInsets.symmetric(
+        horizontal: collapsed ? 0 : 12,
+        vertical: 10,
+      ),
+      child: Row(
+        mainAxisAlignment:
+            collapsed ? MainAxisAlignment.center : MainAxisAlignment.start,
+        children: [
+          Icon(icon, size: 19, color: color),
+          if (!collapsed) ...[
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                label,
+                style: SwissTheme.sans(
+                  size: 12,
+                  weight: FontWeight.w600,
+                  color: color,
+                ),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+
+    if (collapsed) {
+      child = Tooltip(message: label, child: child);
+    }
+
     return Padding(
       padding: const EdgeInsets.only(bottom: 4),
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(10),
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-          child: Row(
-            children: [
-              Icon(icon, size: 18, color: color),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Text(
-                  label,
-                  style: SwissTheme.sans(
-                    size: 12,
-                    weight: FontWeight.w500,
-                    color: color,
-                  ),
-                ),
-              ),
-              Icon(Icons.arrow_forward_ios,
-                  size: 11, color: color.withValues(alpha: 0.5)),
-            ],
-          ),
-        ),
+        child: child,
       ),
     );
   }
 
   Widget _buildAdminNavbar(bool isDesktop) {
     return Container(
-      height: 64,
-      padding: EdgeInsets.symmetric(horizontal: isDesktop ? 20 : 12),
+      constraints: const BoxConstraints(minHeight: 64),
+      padding: EdgeInsets.symmetric(horizontal: isDesktop ? 20 : 12, vertical: 8),
       decoration: const BoxDecoration(
         color: SwissColors.adminPanel,
         border: Border(bottom: BorderSide(color: SwissColors.adminHairline)),
       ),
       child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
+          if (!isDesktop) ...[
+            OutlinedButton.icon(
+              onPressed: () => _scaffoldKey.currentState?.openDrawer(),
+              style: OutlinedButton.styleFrom(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+              ),
+              icon: const Icon(Icons.menu, size: 18),
+              label: Text(
+                'Menu',
+                style: SwissTheme.sans(
+                  size: 11.5,
+                  weight: FontWeight.w700,
+                  color: SwissColors.adminTextHigh,
+                ),
+              ),
+            ),
+            const SizedBox(width: 10),
+          ],
           Expanded(
-            child: Row(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                if (!isDesktop) ...[
-                  IconButton(
-                    onPressed: () =>
-                        _scaffoldKey.currentState?.openDrawer(),
-                    icon: const Icon(Icons.menu,
-                        size: 22, color: SwissColors.adminTextHigh),
-                    tooltip: 'Buka Menu',
-                  ),
-                  const SizedBox(width: 4),
-                ],
-                Flexible(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Flexible(
-                            child: Text(
-                              _currentTabLabel,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: SwissTheme.display(
-                                size: isDesktop ? 16 : 14,
-                                color: SwissColors.adminTextHigh,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 6),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 6, vertical: 2),
-                            decoration: BoxDecoration(
-                              color: SwissColors.adminElevated,
-                              borderRadius: BorderRadius.circular(4),
-                              border: Border.all(color: SwissColors.adminHairline),
-                            ),
-                            child: Text(
-                              'ADMIN',
-                              style: SwissTheme.mono(
-                                  size: 9,
-                                  weight: FontWeight.w700,
-                                  color: SwissColors.linearLavender),
-                            ),
-                          ),
-                        ],
-                      ),
-                      if (isDesktop)
-                        Text(
-                          _currentTabSubtitle,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: SwissTheme.mono(
-                              size: 10, color: SwissColors.adminTextLow),
-                        ),
-                    ],
+                Text(
+                  _currentTabLabel,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: SwissTheme.display(
+                    size: isDesktop ? 16 : 14.5,
+                    color: SwissColors.adminTextHigh,
                   ),
                 ),
+                if (isDesktop)
+                  Text(
+                    _currentTabSubtitle,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: SwissTheme.mono(
+                      size: 10,
+                      color: SwissColors.adminTextLow,
+                    ),
+                  ),
               ],
             ),
           ),
           const SizedBox(width: 8),
-          Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (isDesktop) ...[
-                Text(
-                  'PLATFORM PENGHUBUNG KAMPUS',
-                  style: SwissTheme.mono(size: 10, color: SwissColors.adminTextLow),
-                ),
-                const SizedBox(width: 14),
-                ElevatedButton.icon(
-                  onPressed: () => widget.appState.navigateTo('catalog'),
-                  icon: const Icon(Icons.open_in_new, size: 13),
-                  label: Text(
-                    'Katalog Publik',
-                    style: SwissTheme.sans(
-                        size: 11,
-                        weight: FontWeight.w600,
-                        color: SwissColors.white),
-                  ),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: SwissColors.linearLavender,
-                    foregroundColor: SwissColors.white,
-                    elevation: 0,
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 14, vertical: 9),
-                    shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(8)),
-                  ),
-                ),
-              ] else ...[
-                OutlinedButton.icon(
-                  onPressed: () => widget.appState.navigateTo('catalog'),
-                  icon: const Icon(Icons.open_in_new,
-                      size: 13, color: SwissColors.adminTextHigh),
-                  label: Text(
-                    'Katalog',
-                    style: SwissTheme.sans(
-                        size: 11,
-                        weight: FontWeight.w600,
-                        color: SwissColors.adminTextHigh),
-                  ),
-                  style: OutlinedButton.styleFrom(
-                    backgroundColor: SwissColors.adminElevated,
-                    side: const BorderSide(color: SwissColors.adminHairline),
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 10, vertical: 8),
-                    shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(8)),
-                  ),
-                ),
-              ],
-            ],
+          ElevatedButton.icon(
+            onPressed: () => widget.appState.navigateTo('catalog'),
+            icon: const Icon(Icons.storefront_outlined, size: 16),
+            label: Text(
+              isDesktop ? 'Buka Katalog Toko' : 'Toko',
+              style: SwissTheme.sans(
+                size: 11.5,
+                weight: FontWeight.w700,
+                color: SwissColors.white,
+              ),
+            ),
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildMobileQuickTabsBar() {
+    final s = widget.appState;
+    final List<Map<String, dynamic>> tabs = [
+      {'id': 'dashboard', 'label': 'Ringkasan', 'badge': 0},
+      {'id': 'orders', 'label': 'Rekber', 'badge': s.countPendingOrders},
+      {'id': 'products', 'label': 'QC Barang', 'badge': s.countPendingProducts},
+      {'id': 'users', 'label': 'Validasi KTM', 'badge': s.countPendingUsers},
+      {'id': 'cod_spots', 'label': 'Titik COD', 'badge': 0},
+      {'id': 'settings', 'label': 'Tarif & Bank', 'badge': 0},
+    ];
+
+    return Container(
+      width: double.infinity,
+      color: SwissColors.adminPanel,
+      padding: const EdgeInsets.fromLTRB(12, 6, 12, 10),
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: Row(
+          children: tabs.map((t) {
+            final bool active = s.currentAdminTab == t['id'];
+            final int badge = t['badge'] as int;
+            return Padding(
+              padding: const EdgeInsets.only(right: 8),
+              child: InkWell(
+                onTap: () => s.setAdminTab(t['id'] as String),
+                borderRadius: BorderRadius.circular(8),
+                child: Container(
+                  constraints: const BoxConstraints(minHeight: 44),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  decoration: BoxDecoration(
+                    color: active
+                        ? SwissColors.adminPrimaryBtn
+                        : SwissColors.adminElevated,
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(
+                      color: active
+                          ? SwissColors.adminTextIndigo
+                          : SwissColors.adminControlBorder,
+                    ),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        t['label'] as String,
+                        style: SwissTheme.sans(
+                          size: 11.5,
+                          weight: FontWeight.w700,
+                          color: SwissColors.white,
+                        ),
+                      ),
+                      if (badge > 0) ...[
+                        const SizedBox(width: 6),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 6, vertical: 1.5),
+                          decoration: BoxDecoration(
+                            color: Colors.black.withValues(alpha: 0.3),
+                            borderRadius: BorderRadius.circular(4),
+                          ),
+                          child: Text(
+                            '$badge',
+                            style: SwissTheme.mono(
+                              size: 9.5,
+                              weight: FontWeight.w700,
+                              color: SwissColors.white,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ),
+            );
+          }).toList(),
+        ),
       ),
     );
   }
@@ -650,11 +892,11 @@ class _AdminCmsScreenState extends State<AdminCmsScreen> {
             : const Color(0xFF881337);
     return Container(
       width: double.infinity,
-      margin: const EdgeInsets.fromLTRB(20, 14, 20, 0),
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      margin: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+      padding: const EdgeInsets.only(left: 14, right: 6, top: 4, bottom: 4),
       decoration: BoxDecoration(
         color: bg,
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(10),
         border: Border.all(color: SwissColors.adminHairline),
       ),
       child: Row(
@@ -663,20 +905,20 @@ class _AdminCmsScreenState extends State<AdminCmsScreen> {
             child: Text(
               msg,
               style: SwissTheme.sans(
-                  size: 12,
-                  weight: FontWeight.w600,
-                  color: SwissColors.white),
+                size: 12,
+                weight: FontWeight.w600,
+                color: SwissColors.white,
+              ),
             ),
           ),
           IconButton(
+            tooltip: 'Tutup pemberitahuan',
             onPressed: () {
               s.clearFlash('success');
               s.clearFlash('warning');
               s.clearFlash('error');
             },
-            icon: const Icon(Icons.close, size: 15, color: SwissColors.white),
-            constraints: const BoxConstraints(),
-            padding: EdgeInsets.zero,
+            icon: const Icon(Icons.close, size: 18, color: SwissColors.white),
           ),
         ],
       ),
@@ -685,6 +927,8 @@ class _AdminCmsScreenState extends State<AdminCmsScreen> {
 
   Widget _buildActiveTabContent(double width) {
     switch (widget.appState.currentAdminTab) {
+      case 'orders':
+        return _AdminOrdersView(appState: widget.appState, width: width);
       case 'products':
         return _AdminProductsView(appState: widget.appState, width: width);
       case 'users':
@@ -700,7 +944,7 @@ class _AdminCmsScreenState extends State<AdminCmsScreen> {
 }
 
 /// ============================================================================
-/// TAB 1: DASHBOARD UTAMA & ANALITIK (admin/index.php) - LINEAR DARK MODE
+/// TAB 1: DASHBOARD OPERASIONAL ONLINE SHOP & REKBER
 /// ============================================================================
 class _AdminDashboardView extends StatelessWidget {
   final CampusTradeState appState;
@@ -710,74 +954,86 @@ class _AdminDashboardView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final int pendingOrders = appState.countPendingOrders;
+    final int pendingProducts = appState.countPendingProducts;
     final int pendingKtm = appState.countPendingUsers;
-    final bool isWide = width >= 1024;
+    final bool isWide = width >= 1040;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // 1. Alert Verifikasi KTM
-        if (pendingKtm > 0) ...[
+        // 1. Operational Priority Queue Card
+        if (pendingOrders > 0 || pendingProducts > 0 || pendingKtm > 0) ...[
           Container(
+            width: double.infinity,
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: const Color(0x1AD97706),
+              color: SwissColors.adminPanel,
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: const Color(0x40D97706)),
+              border: Border.all(color: SwissColors.adminTextAmber),
             ),
-            child: Wrap(
-              alignment: WrapAlignment.spaceBetween,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              spacing: 12,
-              runSpacing: 10,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Antrean Verifikasi: $pendingKtm Akun Mahasiswa Menunggu Validasi KTM',
-                      style: SwissTheme.display(
-                          size: 13, color: const Color(0xFFFDE68A)),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      'Tinjau keaslian berkas KTM/KRS sebelum mengaktifkan izin pasang iklan barang kos.',
-                      style: SwissTheme.sans(
-                          size: 11, color: SwissColors.adminTextLow),
-                    ),
-                  ],
+                Text(
+                  'ANTREAN TINDAKAN PRIORITAS ADMIN',
+                  style: SwissTheme.mono(
+                    size: 10,
+                    weight: FontWeight.w700,
+                    color: SwissColors.adminTextAmber,
+                  ),
                 ),
-                ElevatedButton(
-                  onPressed: () {
-                    appState.adminUserStatusFilter = 'pending';
-                    appState.setAdminTab('users');
-                  },
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: SwissColors.linearLavender,
-                    foregroundColor: SwissColors.white,
-                    elevation: 0,
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 14, vertical: 10),
-                    shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(8)),
+                const SizedBox(height: 6),
+                Text(
+                  'Terdapat transaksi checkout atau pengajuan baru yang membutuhkan keputusan verifikator:',
+                  style: SwissTheme.sans(
+                    size: 12,
+                    color: SwissColors.adminTextHigh,
                   ),
-                  child: Text(
-                    'Tinjau Antrean KTM ($pendingKtm) ->',
-                    style: SwissTheme.sans(
-                        size: 12,
-                        weight: FontWeight.w600,
-                        color: SwissColors.white),
-                  ),
+                ),
+                const SizedBox(height: 12),
+                Wrap(
+                  spacing: 10,
+                  runSpacing: 10,
+                  children: [
+                    if (pendingOrders > 0)
+                      ElevatedButton.icon(
+                        onPressed: () => appState.setAdminTab('orders'),
+                        icon: const Icon(Icons.receipt_long_outlined, size: 17),
+                        label:
+                            Text('Proses $pendingOrders Pesanan Rekber'),
+                      ),
+                    if (pendingProducts > 0)
+                      OutlinedButton.icon(
+                        onPressed: () {
+                          appState.adminProductStatusFilter = 'pending';
+                          appState.setAdminTab('products');
+                        },
+                        icon: const Icon(Icons.inventory_2_outlined, size: 17),
+                        label:
+                            Text('Inspeksi $pendingProducts Barang QC'),
+                      ),
+                    if (pendingKtm > 0)
+                      OutlinedButton.icon(
+                        onPressed: () {
+                          appState.adminUserStatusFilter = 'pending';
+                          appState.setAdminTab('users');
+                        },
+                        icon:
+                            const Icon(Icons.verified_user_outlined, size: 17),
+                        label: Text('Validasi $pendingKtm Berkas KTM'),
+                      ),
+                  ],
                 ),
               ],
             ),
           ),
-          const SizedBox(height: 20),
+          const SizedBox(height: 18),
         ],
 
-        // 2. KPI Metric Bento Cards
+        // 2. Real E-Commerce & Rekber KPI Cards
         SwissResponsiveGrid(
-          crossAxisCount: width >= 1100
+          crossAxisCount: width >= 1120
               ? 4
               : width >= 640
                   ? 2
@@ -786,55 +1042,75 @@ class _AdminDashboardView extends StatelessWidget {
           runSpacing: 14,
           children: [
             _kpiCard(
-              title: 'TRAFIK KUNJUNGAN',
-              badge: 'HARI INI',
-              badgeColor: SwissColors.linearLavender,
-              badgeBg: SwissColors.adminElevated,
-              mainValue: '${appState.todayVisits}',
-              subValue: 'AKUMULATIF: ${appState.totalVisits} HITS',
+              title: 'PESANAN & REKBER',
+              badge: '${appState.orders.length} TOTAL',
+              badgeColor: SwissColors.adminTextIndigo,
+              mainValue: '${appState.countScheduledOrders} Dijadwalkan',
+              subValue:
+                  '$pendingOrders menunggu verifikasi • ${appState.countCompletedOrders} selesai',
+              onTap: () => appState.setAdminTab('orders'),
             ),
             _kpiCard(
-              title: 'SESI AKTIF (ONLINE)',
-              badge: 'LIVE',
-              badgeColor: SwissColors.verifiedEmerald,
-              badgeBg: SwissColors.adminElevated,
-              mainValue: '${appState.onlineUsersList.length} User',
-              mainColor: SwissColors.verifiedEmerald,
-              subValue: 'RENTANG 15 MENIT TERAKHIR',
+              title: 'SALDO ESCROW REKBER',
+              badge: 'TERCATAT',
+              badgeColor: SwissColors.adminTextEmerald,
+              mainValue: SwissTheme.formatRupiah(appState.escrowHeldAmount),
+              mainColor: SwissColors.adminTextEmerald,
+              subValue:
+                  'Fee selesai: ${SwissTheme.formatRupiah(appState.realizedAdminFeeRevenue)}',
+              onTap: () => appState.setAdminTab('orders'),
             ),
             _kpiCard(
-              title: 'UNIT KATALOG',
-              badge: 'KELOLA ->',
-              badgeColor: SwissColors.linearLavender,
-              badgeBg: SwissColors.adminElevated,
+              title: 'UNIT KATALOG TOKO',
+              badge: 'KELOLA QC',
+              badgeColor: SwissColors.adminTextIndigo,
               mainValue: '${appState.countApprovedProducts} Tayang',
-              subValue:
-                  '${appState.countPendingProducts} MENUNGGU INSPEKSI QC',
-              subColor: SwissColors.cautionAmber,
-              onTapBadge: () => appState.setAdminTab('products'),
+              subValue: '$pendingProducts antrean QC • Valuasi ${SwissTheme.formatRupiah(appState.totalValuation)}',
+              subColor: pendingProducts > 0
+                  ? SwissColors.adminTextAmber
+                  : SwissColors.adminTextLow,
+              onTap: () => appState.setAdminTab('products'),
             ),
             _kpiCard(
-              title: 'FEE JASA VERIFIKASI',
-              badge: 'REKBER',
-              badgeColor: SwissColors.escrowIndigo,
-              badgeBg: SwissColors.adminElevated,
-              mainValue:
-                  SwissTheme.formatRupiah(appState.totalAdminFeePotential),
+              title: 'AKUN & KUNJUNGAN',
+              badge: '${appState.todayVisits} HARI INI',
+              badgeColor: SwissColors.adminAccentCyan,
+              mainValue: '${appState.countApprovedUsers} Terverifikasi',
               subValue:
-                  'VALUASI: ${SwissTheme.formatRupiah(appState.totalValuation)}',
+                  '$pendingKtm antrean KTM • ${appState.totalVisits} log kunjungan',
+              onTap: () => appState.setAdminTab('users'),
             ),
           ],
         ),
         const SizedBox(height: 20),
 
-        // 3. Analytics Charts (Weekly Visits Line Chart + Category Donut Chart)
+        // 3. Recent Orders Queue & Recent Product Listings
         isWide
             ? Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Expanded(flex: 8, child: _buildWeeklyChartCard()),
-                  const SizedBox(width: 20),
-                  Expanded(flex: 4, child: _buildCategoryDonutCard()),
+                  Expanded(flex: 6, child: _buildRecentOrdersCard(context)),
+                  const SizedBox(width: 18),
+                  Expanded(flex: 5, child: _buildRecentListingsCard(context)),
+                ],
+              )
+            : Column(
+                children: [
+                  _buildRecentOrdersCard(context),
+                  const SizedBox(height: 16),
+                  _buildRecentListingsCard(context),
+                ],
+              ),
+        const SizedBox(height: 20),
+
+        // 4. Question-Driven Analytics Charts
+        isWide
+            ? Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(flex: 7, child: _buildWeeklyChartCard()),
+                  const SizedBox(width: 18),
+                  Expanded(flex: 5, child: _buildCategoryDonutCard()),
                 ],
               )
             : Column(
@@ -846,27 +1122,8 @@ class _AdminDashboardView extends StatelessWidget {
               ),
         const SizedBox(height: 20),
 
-        // 4. Live Online Users Table
-        _buildOnlineUsersTable(),
-        const SizedBox(height: 20),
-
-        // 5. Recent Listings & COD Spot Distribution
-        isWide
-            ? Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(flex: 8, child: _buildRecentListingsCard()),
-                  const SizedBox(width: 20),
-                  Expanded(flex: 4, child: _buildCodDistributionCard()),
-                ],
-              )
-            : Column(
-                children: [
-                  _buildRecentListingsCard(),
-                  const SizedBox(height: 16),
-                  _buildCodDistributionCard(),
-                ],
-              ),
+        // 5. COD Spot Distribution
+        _buildCodDistributionCard(),
       ],
     );
   }
@@ -875,15 +1132,76 @@ class _AdminDashboardView extends StatelessWidget {
     required String title,
     required String badge,
     required Color badgeColor,
-    required Color badgeBg,
     required String mainValue,
     Color mainColor = SwissColors.adminTextHigh,
     required String subValue,
     Color subColor = SwissColors.adminTextLow,
-    VoidCallback? onTapBadge,
+    required VoidCallback onTap,
   }) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(12),
+      child: Container(
+        padding: const EdgeInsets.all(18),
+        decoration: BoxDecoration(
+          color: SwissColors.adminPanel,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: SwissColors.adminHairline),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            SwissSplitHeader(
+              spacing: 6,
+              runSpacing: 6,
+              title: Text(
+                title,
+                style: SwissTheme.mono(
+                  size: 10,
+                  weight: FontWeight.w700,
+                  color: SwissColors.adminTextLow,
+                ),
+              ),
+              trailing: Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 7, vertical: 2.5),
+                decoration: BoxDecoration(
+                  color: SwissColors.adminElevated,
+                  borderRadius: BorderRadius.circular(4),
+                  border: Border.all(color: SwissColors.adminHairline),
+                ),
+                child: Text(
+                  badge,
+                  style: SwissTheme.mono(
+                    size: 9.5,
+                    weight: FontWeight.w700,
+                    color: badgeColor,
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
+            Text(
+              mainValue,
+              style: SwissTheme.display(size: 20, color: mainColor),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              subValue,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: SwissTheme.sans(size: 11, color: subColor),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildRecentOrdersCard(BuildContext context) {
+    final recentOrders = appState.orders.take(5).toList();
+
     return Container(
-      padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
         color: SwissColors.adminPanel,
         borderRadius: BorderRadius.circular(12),
@@ -891,52 +1209,235 @@ class _AdminDashboardView extends StatelessWidget {
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                title,
-                style: SwissTheme.mono(size: 10, color: SwissColors.adminTextLow),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(18, 14, 14, 12),
+            child: SwissSplitHeader(
+              title: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'ALUR CHECKOUT MASUK',
+                    style: SwissTheme.mono(
+                      size: 10,
+                      color: SwissColors.adminTextIndigo,
+                    ),
+                  ),
+                  Text(
+                    'Pesanan & Rekber Terbaru',
+                    style: SwissTheme.display(
+                      size: 15,
+                      color: SwissColors.adminTextHigh,
+                    ),
+                  ),
+                ],
               ),
-              InkWell(
-                onTap: onTapBadge,
+              trailing: TextButton(
+                onPressed: () => appState.setAdminTab('orders'),
+                child: Text(
+                  'Kelola Semua',
+                  style: SwissTheme.sans(
+                    size: 12,
+                    weight: FontWeight.w700,
+                    color: SwissColors.adminTextIndigo,
+                  ),
+                ),
+              ),
+            ),
+          ),
+          const Divider(height: 1, color: SwissColors.adminHairline),
+          if (recentOrders.isEmpty)
+            Padding(
+              padding: const EdgeInsets.all(24),
+              child: Text(
+                'Belum ada transaksi checkout masuk.',
+                style: SwissTheme.sans(
+                  size: 12,
+                  color: SwissColors.adminTextLow,
+                ),
+              ),
+            )
+          else
+            ...recentOrders.map((order) {
+              final prod = appState.findProductById(order.productId);
+              return InkWell(
+                onTap: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => AdminOrderProcessPage(
+                        appState: appState,
+                        orderId: order.id,
+                      ),
+                    ),
+                  );
+                },
                 child: Container(
                   padding:
-                      const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                  decoration: BoxDecoration(
-                    color: badgeBg,
-                    borderRadius: BorderRadius.circular(4),
-                    border: Border.all(color: SwissColors.adminHairline),
+                      const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                  decoration: const BoxDecoration(
+                    border: Border(
+                      bottom: BorderSide(color: SwissColors.adminHairline),
+                    ),
                   ),
-                  child: Text(
-                    badge,
-                    style: SwissTheme.mono(size: 9, color: badgeColor),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              '${order.kodeInvoice} • ${prod?.namaBarang ?? 'Barang #${order.productId}'}',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: SwissTheme.sans(
+                                size: 12,
+                                weight: FontWeight.w700,
+                                color: SwissColors.adminTextHigh,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              '${order.namaPenerima} • ${order.statusLabel}',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: SwissTheme.mono(
+                                size: 10,
+                                color: SwissColors.adminTextLow,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Text(
+                        SwissTheme.formatRupiah(order.totalBayar),
+                        style: SwissTheme.mono(
+                          size: 11.5,
+                          weight: FontWeight.w700,
+                          color: SwissColors.adminTextEmerald,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            }),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildRecentListingsCard(BuildContext context) {
+    final recent = appState.products.take(5).toList();
+    return Container(
+      decoration: BoxDecoration(
+        color: SwissColors.adminPanel,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: SwissColors.adminHairline),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(18, 14, 14, 12),
+            child: SwissSplitHeader(
+              title: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'PASOKAN INVENTARIS',
+                    style: SwissTheme.mono(
+                      size: 10,
+                      color: SwissColors.adminTextLow,
+                    ),
+                  ),
+                  Text(
+                    'Unit Barang Terbaru',
+                    style: SwissTheme.display(
+                      size: 15,
+                      color: SwissColors.adminTextHigh,
+                    ),
+                  ),
+                ],
+              ),
+              trailing: TextButton(
+                onPressed: () => appState.setAdminTab('products'),
+                child: Text(
+                  'Buka Katalog QC',
+                  style: SwissTheme.sans(
+                    size: 12,
+                    weight: FontWeight.w700,
+                    color: SwissColors.adminTextIndigo,
                   ),
                 ),
               ),
-            ],
+            ),
           ),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                mainValue,
-                style: SwissTheme.display(
-                  size: 21,
-                  color: mainColor,
+          const Divider(height: 1, color: SwissColors.adminHairline),
+          ...recent.map((item) {
+            return InkWell(
+              onTap: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => AdminProductEditorPage(
+                      appState: appState,
+                      product: item,
+                    ),
+                  ),
+                );
+              },
+              child: Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
+                decoration: const BoxDecoration(
+                  border: Border(
+                    bottom: BorderSide(color: SwissColors.adminHairline),
+                  ),
+                ),
+                child: Row(
+                  children: [
+                    ProductImageBox(
+                      imageUrl: item.foto,
+                      productName: item.namaBarang,
+                      category: item.kategori,
+                      width: 40,
+                      height: 40,
+                      borderRadius: BorderRadius.circular(6),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            item.namaBarang,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: SwissTheme.sans(
+                              size: 12,
+                              weight: FontWeight.w700,
+                              color: SwissColors.adminTextHigh,
+                            ),
+                          ),
+                          Text(
+                            '${item.namaPenjual} • ${SwissTheme.formatRupiah(item.harga)}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: SwissTheme.mono(
+                              size: 10,
+                              color: SwissColors.adminTextLow,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    _statusBadge(item.statusVerifikasi),
+                  ],
                 ),
               ),
-              const SizedBox(height: 3),
-              Text(
-                subValue,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: SwissTheme.mono(size: 10, color: subColor),
-              ),
-            ],
-          ),
+            );
+          }),
         ],
       ),
     );
@@ -954,49 +1455,21 @@ class _AdminDashboardView extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'ANALITIK TRAFIK',
-                      style:
-                          SwissTheme.mono(size: 10, color: SwissColors.adminTextLow),
-                    ),
-                    Text(
-                      'Tren Kunjungan Harian (7 Hari Terakhir)',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: SwissTheme.display(
-                        size: 15,
-                        color: SwissColors.adminTextHigh,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 8),
-              Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                decoration: BoxDecoration(
-                  color: SwissColors.adminElevated,
-                  borderRadius: BorderRadius.circular(4),
-                  border: Border.all(color: SwissColors.adminHairline),
-                ),
-                child: Text(
-                  'REAL-TIME LOG',
-                  style: SwissTheme.mono(size: 9, color: SwissColors.linearLavender),
-                ),
-              ),
-            ],
+          Text(
+            'LOG KUNJUNGAN TERCATAT',
+            style: SwissTheme.mono(size: 10, color: SwissColors.adminTextLow),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            'Berapa kunjungan halaman tercatat dalam 7 hari terakhir?',
+            style: SwissTheme.display(
+              size: 15,
+              color: SwissColors.adminTextHigh,
+            ),
           ),
           const SizedBox(height: 18),
           SizedBox(
-            height: 220,
+            height: 210,
             width: double.infinity,
             child: CustomPaint(
               painter: _WeeklyLineChartPainter(series: series),
@@ -1010,11 +1483,11 @@ class _AdminDashboardView extends StatelessWidget {
   Widget _buildCategoryDonutCard() {
     final series = appState.categoryChartSeries;
     const List<Color> palette = [
-      SwissColors.linearLavender,
-      SwissColors.escrowIndigo,
-      SwissColors.verifiedEmerald,
-      SwissColors.cautionAmber,
-      SwissColors.dangerRose,
+      SwissColors.adminTextIndigo,
+      SwissColors.adminTextEmerald,
+      SwissColors.adminTextAmber,
+      SwissColors.adminTextRose,
+      SwissColors.adminAccentCyan,
       SwissColors.adminTextLow,
     ];
 
@@ -1029,11 +1502,12 @@ class _AdminDashboardView extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'DISTRIBUSI UNIT',
+            'KOMPOSISI PASOKAN BARANG',
             style: SwissTheme.mono(size: 10, color: SwissColors.adminTextLow),
           ),
+          const SizedBox(height: 2),
           Text(
-            'Komposisi Kategori',
+            'Kategori barang kos mana yang paling banyak dipasok?',
             style: SwissTheme.display(
               size: 15,
               color: SwissColors.adminTextHigh,
@@ -1041,7 +1515,7 @@ class _AdminDashboardView extends StatelessWidget {
           ),
           const SizedBox(height: 16),
           SizedBox(
-            height: 160,
+            height: 150,
             width: double.infinity,
             child: CustomPaint(
               painter: _CategoryDonutPainter(
@@ -1060,333 +1534,25 @@ class _AdminDashboardView extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Container(
-                    width: 8,
-                    height: 8,
+                    width: 9,
+                    height: 9,
                     decoration: BoxDecoration(
                       color: palette[i % palette.length],
                       shape: BoxShape.circle,
                     ),
                   ),
-                  const SizedBox(width: 4),
+                  const SizedBox(width: 5),
                   Text(
                     '${e.key} (${e.value})',
-                    style:
-                        SwissTheme.mono(size: 9, color: SwissColors.adminTextLow),
+                    style: SwissTheme.mono(
+                      size: 9.5,
+                      color: SwissColors.adminTextHigh,
+                    ),
                   ),
                 ],
               );
             }),
           ),
-          const Padding(
-            padding: EdgeInsets.symmetric(vertical: 10),
-            child: Divider(height: 1, color: SwissColors.adminHairline),
-          ),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                'TOTAL INVENTARIS',
-                style: SwissTheme.mono(size: 10, color: SwissColors.adminTextLow),
-              ),
-              Text(
-                '${appState.countAllProducts} UNIT',
-                style: SwissTheme.mono(
-                  size: 10,
-                  weight: FontWeight.w700,
-                  color: SwissColors.adminTextHigh,
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildOnlineUsersTable() {
-    final onlineList = appState.onlineUsersList;
-    return Container(
-      decoration: BoxDecoration(
-        color: SwissColors.adminPanel,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: SwissColors.adminHairline),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Padding(
-            padding: const EdgeInsets.all(18),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'ACTIVE SESSIONS',
-                        style: SwissTheme.mono(
-                            size: 10, color: SwissColors.verifiedEmerald),
-                      ),
-                      Text(
-                        'Pengguna Sedang Online',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: SwissTheme.display(
-                          size: 15,
-                          color: SwissColors.adminTextHigh,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                  decoration: BoxDecoration(
-                    color: const Color(0x1F059669),
-                    borderRadius: BorderRadius.circular(4),
-                    border: Border.all(color: const Color(0x33059669)),
-                  ),
-                  child: Text(
-                    '${onlineList.length} TERDETEKSI',
-                    style: SwissTheme.mono(
-                        size: 10, color: SwissColors.verifiedEmerald),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const Divider(height: 1, color: SwissColors.adminHairline),
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(minWidth: 680),
-              child: Theme(
-                data: ThemeData.dark(),
-                child: DataTable(
-                  headingRowColor: WidgetStateProperty.all(SwissColors.adminElevated),
-                  headingRowHeight: 38,
-                  dataRowMinHeight: 48,
-                  dataRowMaxHeight: 54,
-                  columns: [
-                    DataColumn(
-                        label: Text('IDENTITAS PENGGUNA',
-                            style: SwissTheme.mono(size: 10, color: SwissColors.adminTextLow))),
-                    DataColumn(
-                        label: Text('OTORITAS',
-                            style: SwissTheme.mono(size: 10, color: SwissColors.adminTextLow))),
-                    DataColumn(
-                        label: Text('PROGRAM STUDI / UNIT',
-                            style: SwissTheme.mono(size: 10, color: SwissColors.adminTextLow))),
-                    DataColumn(
-                        label: Text('STATUS SESI',
-                            style: SwissTheme.mono(size: 10, color: SwissColors.adminTextLow))),
-                  ],
-                  rows: onlineList.map((u) {
-                    return DataRow(
-                      cells: [
-                        DataCell(
-                          Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(u.nama,
-                                  style: SwissTheme.sans(
-                                      size: 12,
-                                      weight: FontWeight.w600,
-                                      color: SwissColors.adminTextHigh)),
-                              Text('@${u.username}',
-                                  style: SwissTheme.mono(
-                                      size: 10, color: SwissColors.linearLavender)),
-                            ],
-                          ),
-                        ),
-                        DataCell(
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 6, vertical: 2),
-                            decoration: BoxDecoration(
-                              color: u.role == 'admin'
-                                  ? SwissColors.adminElevated
-                                  : SwissColors.adminVoid,
-                              borderRadius: BorderRadius.circular(4),
-                              border: Border.all(color: SwissColors.adminHairline),
-                            ),
-                            child: Text(
-                              u.role.toUpperCase(),
-                              style: SwissTheme.mono(
-                                size: 9,
-                                color: u.role == 'admin'
-                                    ? SwissColors.linearLavender
-                                    : SwissColors.adminTextLow,
-                              ),
-                            ),
-                          ),
-                        ),
-                        DataCell(Text(u.jurusan,
-                            style: SwissTheme.sans(
-                                size: 12, color: SwissColors.adminTextLow))),
-                        DataCell(
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 8, vertical: 3),
-                            decoration: BoxDecoration(
-                              color: const Color(0x1F059669),
-                              borderRadius: BorderRadius.circular(4),
-                              border: Border.all(color: const Color(0x33059669)),
-                            ),
-                            child: Text(
-                              '● ONLINE',
-                              style: SwissTheme.mono(
-                                  size: 9, color: SwissColors.verifiedEmerald),
-                            ),
-                          ),
-                        ),
-                      ],
-                    );
-                  }).toList(),
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildRecentListingsCard() {
-    final recent = appState.products.take(6).toList();
-    return Container(
-      decoration: BoxDecoration(
-        color: SwissColors.adminPanel,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: SwissColors.adminHairline),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Padding(
-            padding: const EdgeInsets.all(18),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'MODUL INVENTARIS',
-                        style: SwissTheme.mono(
-                            size: 10, color: SwissColors.adminTextLow),
-                      ),
-                      Text(
-                        'Listing Barang Terbaru',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: SwissTheme.display(
-                          size: 15,
-                          color: SwissColors.adminTextHigh,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 8),
-                InkWell(
-                  onTap: () => appState.setAdminTab('products'),
-                  child: Text(
-                    'LIHAT SEMUA ->',
-                    style: SwissTheme.mono(
-                        size: 10, color: SwissColors.linearLavender),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const Divider(height: 1, color: SwissColors.adminHairline),
-          ...recent.map((item) {
-            return Container(
-              padding:
-                  const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-              decoration: const BoxDecoration(
-                border: Border(bottom: BorderSide(color: SwissColors.adminHairline)),
-              ),
-              child: Row(
-                children: [
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(6),
-                    child: Image.network(
-                      item.foto,
-                      width: 38,
-                      height: 38,
-                      cacheWidth: 100,
-                      cacheHeight: 100,
-                      fit: BoxFit.cover,
-                      errorBuilder: (_, __, ___) => Container(
-                        width: 38,
-                        height: 38,
-                        color: SwissColors.adminElevated,
-                        child: const Icon(Icons.inventory_2_outlined,
-                            size: 16, color: SwissColors.adminTextLow),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    flex: 3,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          item.namaBarang,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: SwissTheme.sans(
-                              size: 12,
-                              weight: FontWeight.w600,
-                              color: SwissColors.adminTextHigh),
-                        ),
-                        Text(
-                          '${item.namaPenjual} • ${item.lokasiKos}',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: SwissTheme.mono(
-                              size: 10, color: SwissColors.adminTextLow),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Text(
-                    SwissTheme.formatRupiah(item.harga),
-                    style: SwissTheme.mono(
-                        size: 11,
-                        weight: FontWeight.w700,
-                        color: SwissColors.adminTextHigh),
-                  ),
-                  const SizedBox(width: 10),
-                  OutlinedButton(
-                    onPressed: () {
-                      appState.adminProductSearch = item.namaBarang;
-                      appState.setAdminTab('products');
-                    },
-                    style: OutlinedButton.styleFrom(
-                      side: const BorderSide(color: SwissColors.adminHairline),
-                      backgroundColor: SwissColors.adminElevated,
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 10, vertical: 6),
-                      minimumSize: Size.zero,
-                    ),
-                    child: Text('INSPEKSI',
-                        style: SwissTheme.mono(
-                            size: 9, color: SwissColors.linearLavender)),
-                  ),
-                ],
-              ),
-            );
-          }),
         ],
       ),
     );
@@ -1396,78 +1562,136 @@ class _AdminDashboardView extends StatelessWidget {
     final dist = appState.codSpotDistribution;
     final int totalApproved = appState.countApprovedProducts;
 
-    return Column(
-      children: [
-        Container(
-          padding: const EdgeInsets.all(18),
-          decoration: BoxDecoration(
-            color: SwissColors.adminPanel,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: SwissColors.adminHairline),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text('Distribusi Titik COD',
-                      style: SwissTheme.display(
-                        size: 14,
-                        color: SwissColors.adminTextHigh,
-                      )),
-                  Text('ZONA KAMPUS TARGET',
-                      style: SwissTheme.mono(
-                          size: 10, color: SwissColors.adminTextLow)),
-                ],
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: SwissColors.adminPanel,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: SwissColors.adminHairline),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SwissSplitHeader(
+            spacing: 8,
+            runSpacing: 4,
+            title: Text(
+              'Titik COD mana yang paling sering dipilih penjual?',
+              style: SwissTheme.display(
+                size: 14.5,
+                color: SwissColors.adminTextHigh,
               ),
-              const SizedBox(height: 14),
-              ...dist.entries.map((entry) {
-                final int pct = totalApproved > 0
-                    ? ((entry.value / totalApproved) * 100).round()
-                    : 0;
-                return Padding(
-                  padding: const EdgeInsets.only(bottom: 10),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+            ),
+            trailing: TextButton(
+              onPressed: () => appState.setAdminTab('cod_spots'),
+              child: Text(
+                'Atur Zona COD',
+                style: SwissTheme.sans(
+                  size: 12,
+                  weight: FontWeight.w700,
+                  color: SwissColors.adminTextIndigo,
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+          ...dist.entries.map((entry) {
+            final int pct = totalApproved > 0
+                ? ((entry.value / totalApproved) * 100).round()
+                : 0;
+            return Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Expanded(
-                            child: Text(
-                              entry.key,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: SwissTheme.sans(
-                                  size: 11, color: SwissColors.adminTextLow),
-                            ),
+                      Expanded(
+                        child: Text(
+                          entry.key,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: SwissTheme.sans(
+                            size: 11.5,
+                            color: SwissColors.adminTextHigh,
                           ),
-                          Text(
-                            '${entry.value} ($pct%)',
-                            style: SwissTheme.mono(
-                                size: 10, color: SwissColors.adminTextHigh),
-                          ),
-                        ],
+                        ),
                       ),
-                      const SizedBox(height: 4),
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(2),
-                        child: LinearProgressIndicator(
-                          value: (pct / 100.0).clamp(0.0, 1.0),
-                          backgroundColor: SwissColors.adminElevated,
-                          color: SwissColors.linearLavender,
-                          minHeight: 6,
+                      Text(
+                        '${entry.value} unit ($pct%)',
+                        style: SwissTheme.mono(
+                          size: 10.5,
+                          color: SwissColors.adminTextLow,
                         ),
                       ),
                     ],
                   ),
-                );
-              }),
-            ],
-          ),
-        ),
-        const SizedBox(height: 16),
+                  const SizedBox(height: 4),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(3),
+                    child: LinearProgressIndicator(
+                      value: (pct / 100.0).clamp(0.0, 1.0),
+                      backgroundColor: SwissColors.adminElevated,
+                      color: SwissColors.adminTextIndigo,
+                      minHeight: 7,
+                    ),
+                  ),
+                ],
+              ),
+            );
+          }),
+        ],
+      ),
+    );
+  }
+}
+
+/// ============================================================================
+/// TAB 2: TRANSAKSI CHECKOUT & MANAJEMEN REKBER (ESCROW)
+/// ============================================================================
+class _AdminOrdersView extends StatefulWidget {
+  final CampusTradeState appState;
+  final double width;
+
+  const _AdminOrdersView({required this.appState, required this.width});
+
+  @override
+  State<_AdminOrdersView> createState() => _AdminOrdersViewState();
+}
+
+class _AdminOrdersViewState extends State<_AdminOrdersView> {
+  late final TextEditingController _searchCtrl;
+
+  @override
+  void initState() {
+    super.initState();
+    _searchCtrl = TextEditingController(text: widget.appState.adminOrderSearch);
+  }
+
+  @override
+  void dispose() {
+    _searchCtrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = widget.appState;
+    final List<OrderModel> orders = s.filteredAdminOrders;
+    final List<Map<String, String>> filters = [
+      {'label': 'Semua (${s.orders.length})', 'val': 'all'},
+      {'label': 'Menunggu Bayar', 'val': 'menunggu_pembayaran'},
+      {'label': 'Verifikasi Admin', 'val': 'verifikasi_admin'},
+      {'label': 'Diajukan COD', 'val': 'diajukan'},
+      {'label': 'Dijadwalkan', 'val': 'dijadwalkan'},
+      {'label': 'Selesai', 'val': 'selesai'},
+      {'label': 'Dibatalkan', 'val': 'dibatalkan'},
+    ];
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
         Container(
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
@@ -1478,28 +1702,268 @@ class _AdminDashboardView extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                'PETA PERIMETER KAMPUS',
-                style: SwissTheme.mono(size: 10, color: SwissColors.adminTextLow),
+              SwissSplitHeader(
+                title: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'KELOLA TRANSAKSI CHECKOUT & REKBER',
+                      style: SwissTheme.mono(
+                        size: 10.5,
+                        weight: FontWeight.w700,
+                        color: SwissColors.adminTextIndigo,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      'Dana Ditahan Rekber: ${SwissTheme.formatRupiah(s.escrowHeldAmount)} • Pendapatan Fee Selesai: ${SwissTheme.formatRupiah(s.realizedAdminFeeRevenue)}',
+                      style: SwissTheme.sans(
+                        size: 12,
+                        color: SwissColors.adminTextLow,
+                      ),
+                    ),
+                  ],
+                ),
               ),
-              const SizedBox(height: 8),
-              GeospatialRadarMap(
-                codSpots: appState.activeCodSpots,
-                products: appState.filteredCatalogProducts,
-                selectedRadiusKm: '1',
-                height: 190,
-                onSelectProduct: (_) {},
+              const SizedBox(height: 12),
+              TextField(
+                controller: _searchCtrl,
+                onChanged: (v) {
+                  setState(() => s.adminOrderSearch = v);
+                },
+                style: SwissTheme.sans(
+                  size: 12.5,
+                  color: SwissColors.adminTextHigh,
+                ),
+                decoration: InputDecoration(
+                  hintText:
+                      'Cari nomor invoice, nama penerima, titik COD, atau nama barang...',
+                  prefixIcon: const Icon(
+                    Icons.search,
+                    size: 18,
+                    color: SwissColors.adminTextLow,
+                  ),
+                  suffixIcon: _searchCtrl.text.isNotEmpty
+                      ? IconButton(
+                          tooltip: 'Bersihkan pencarian',
+                          icon: const Icon(Icons.close, size: 17),
+                          onPressed: () {
+                            _searchCtrl.clear();
+                            setState(() => s.adminOrderSearch = '');
+                          },
+                        )
+                      : null,
+                ),
+              ),
+              const SizedBox(height: 12),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: filters.map((f) {
+                  return _filterTabButton(
+                    label: f['label']!,
+                    active: s.adminOrderStatusFilter == f['val'],
+                    onTap: () =>
+                        setState(() => s.adminOrderStatusFilter = f['val']!),
+                  );
+                }).toList(),
               ),
             ],
           ),
         ),
+        const SizedBox(height: 16),
+        if (orders.isEmpty)
+          _buildDarkEmptyState(
+            icon: Icons.receipt_long_outlined,
+            title: 'Tidak Ada Pesanan pada Filter Ini',
+            subtitle:
+                'Ubah kata kunci pencarian atau tampilkan semua status untuk memeriksa seluruh riwayat transaksi Rekber.',
+            onReset: (s.adminOrderSearch.isNotEmpty ||
+                    s.adminOrderStatusFilter != 'all')
+                ? () {
+                    _searchCtrl.clear();
+                    setState(() {
+                      s.adminOrderSearch = '';
+                      s.adminOrderStatusFilter = 'all';
+                    });
+                  }
+                : null,
+          )
+        else
+          ...orders.map((order) => _buildAdminOrderCard(context, order)),
       ],
+    );
+  }
+
+  Widget _buildAdminOrderCard(BuildContext context, OrderModel order) {
+    final s = widget.appState;
+    final ProductModel? prod = s.findProductById(order.productId);
+    final String prodName = prod?.namaBarang ?? 'Barang #${order.productId}';
+    final String sellerName = prod?.namaPenjual ?? 'Mahasiswa';
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: SwissColors.adminPanel,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: SwissColors.adminHairline),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SwissSplitHeader(
+            title: Wrap(
+              spacing: 10,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                Text(
+                  order.kodeInvoice,
+                  style: SwissTheme.mono(
+                    size: 12,
+                    weight: FontWeight.w700,
+                    color: SwissColors.adminTextHigh,
+                  ),
+                ),
+                Text(
+                  SwissTheme.formatRupiah(order.totalBayar),
+                  style: SwissTheme.display(
+                    size: 15,
+                    weight: FontWeight.w900,
+                    color: SwissColors.adminTextEmerald,
+                  ),
+                ),
+              ],
+            ),
+            trailing: _orderStatusBadge(order),
+          ),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              ProductImageBox(
+                imageUrl: prod?.foto ?? '',
+                productName: prodName,
+                category: prod?.kategori ?? 'Inventaris Kos',
+                width: 52,
+                height: 52,
+                borderRadius: BorderRadius.circular(8),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      prodName,
+                      style: SwissTheme.display(
+                        size: 14,
+                        color: SwissColors.adminTextHigh,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      'Pembeli: ${order.namaPenerima} (${order.kontakPenerima}) • Penjual: $sellerName',
+                      style: SwissTheme.sans(
+                        size: 11.5,
+                        color: SwissColors.adminTextLow,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      '${order.deliveryMethodLabel}: ${order.metodePenyerahan == 'antar_admin' ? (order.alamatAntar ?? '-') : order.titikCod} (${order.jadwalSerahTerima})',
+                      style: SwissTheme.sans(
+                        size: 11.5,
+                        color: SwissColors.adminTextLow,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            decoration: BoxDecoration(
+              color: SwissColors.adminVoid,
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Wrap(
+              spacing: 14,
+              runSpacing: 4,
+              children: [
+                Text(
+                  'Metode: ${order.paymentMethodLabel}',
+                  style: SwissTheme.mono(
+                    size: 10.5,
+                    color: SwissColors.adminAccentCyan,
+                  ),
+                ),
+                Text(
+                  'Ref Bayar: ${(order.buktiPembayaranRef?.isNotEmpty ?? false) ? order.buktiPembayaranRef : 'Belum ada'}',
+                  style: SwissTheme.mono(
+                    size: 10.5,
+                    color: SwissColors.adminTextHigh,
+                  ),
+                ),
+                Text(
+                  'Cair Penjual: ${SwissTheme.formatRupiah(order.hargaBarang)} • Fee Rekber: ${SwissTheme.formatRupiah(order.feeAdmin)}',
+                  style: SwissTheme.mono(
+                    size: 10.5,
+                    color: SwissColors.adminTextEmerald,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              OutlinedButton.icon(
+                onPressed: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => AdminOrderProcessPage(
+                        appState: s,
+                        orderId: order.id,
+                      ),
+                    ),
+                  );
+                },
+                icon: const Icon(Icons.fact_check_outlined, size: 17),
+                label: const Text('Audit & Detail Rekber'),
+              ),
+              if (order.status == 'menunggu_pembayaran' ||
+                  order.status == 'diajukan' ||
+                  order.status == 'verifikasi_admin')
+                ElevatedButton.icon(
+                  onPressed: () =>
+                      s.updateOrderStatus(order.id, 'dijadwalkan'),
+                  icon: const Icon(Icons.event_available, size: 17),
+                  label: const Text('Verifikasi & Jadwalkan'),
+                ),
+              if (order.status == 'dijadwalkan')
+                ElevatedButton.icon(
+                  onPressed: () => s.updateOrderStatus(order.id, 'selesai'),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: SwissColors.verifiedEmerald,
+                  ),
+                  icon: const Icon(Icons.task_alt, size: 17),
+                  label: const Text('Selesaikan & Cairkan Rekber'),
+                ),
+            ],
+          ),
+        ],
+      ),
     );
   }
 }
 
 /// ============================================================================
-/// TAB 2: MANAJEMEN & KURASI PRODUK (admin/products.php) - LINEAR DARK MODE
+/// TAB 3: INVENTARIS & KURASI FISIK (QC) BARANG
 /// ============================================================================
 class _AdminProductsView extends StatefulWidget {
   final CampusTradeState appState;
@@ -1512,12 +1976,13 @@ class _AdminProductsView extends StatefulWidget {
 }
 
 class _AdminProductsViewState extends State<_AdminProductsView> {
-  final TextEditingController _searchCtrl = TextEditingController();
+  late final TextEditingController _searchCtrl;
 
   @override
   void initState() {
     super.initState();
-    _searchCtrl.text = widget.appState.adminProductSearch;
+    _searchCtrl =
+        TextEditingController(text: widget.appState.adminProductSearch);
   }
 
   @override
@@ -1526,734 +1991,388 @@ class _AdminProductsViewState extends State<_AdminProductsView> {
     super.dispose();
   }
 
-  void _openEditProductDialog(ProductModel prod) {
-    final titleCtrl = TextEditingController(text: prod.namaBarang);
-    final priceCtrl = TextEditingController(text: prod.harga.toString());
-    final origPriceCtrl =
-        TextEditingController(text: prod.hargaAsli.toString());
-    final feeCtrl =
-        TextEditingController(text: prod.biayaVerifikasi.toString());
-    final ongkirCtrl = TextEditingController(text: prod.biayaOngkir.toString());
-    final condCtrl = TextEditingController(text: prod.kondisi);
-    final locCtrl = TextEditingController(text: prod.lokasiKos);
-    final codCtrl = TextEditingController(text: prod.titikCod);
-    final qcCtrl = TextEditingController(text: prod.catatanQcAdmin);
-    final descCtrl = TextEditingController(text: prod.deskripsi);
-    String category = prod.kategori;
-    String status = prod.statusVerifikasi;
-
-    showDialog(
+  Future<void> _confirmDeleteProduct(ProductModel prod) async {
+    final bool? ok = await showDialog<bool>(
       context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setDialogState) => AlertDialog(
+      builder: (ctx) => Theme(
+        data: SwissTheme.darkAdminTheme,
+        child: AlertDialog(
           backgroundColor: SwissColors.adminPanel,
-          shape:
-              RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-                side: const BorderSide(color: SwissColors.adminHairline),
-              ),
-          title: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text('Edit Unit & Laporan QC Admin',
-                  style: SwissTheme.display(
-                    size: 16,
-                    color: SwissColors.adminTextHigh,
-                  )),
-              Text('ID #${prod.id} // ${prod.namaBarang}',
-                  style:
-                      SwissTheme.mono(size: 10, color: SwissColors.adminTextLow)),
-            ],
+          title: Text(
+            'Hapus Barang #${prod.id}?',
+            style: SwissTheme.display(size: 16, color: SwissColors.adminTextHigh),
           ),
-          content: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 480),
-            child: SingleChildScrollView(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  _dialogFieldDark('Nama Unit *', titleCtrl),
-                  const SizedBox(height: 10),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: DropdownButtonFormField<String>(
-                          initialValue: status,
-                          dropdownColor: SwissColors.adminPanel,
-                          style: SwissTheme.sans(size: 12, color: SwissColors.adminTextHigh),
-                          decoration: InputDecoration(
-                            labelText: 'Status Verifikasi',
-                            labelStyle: SwissTheme.mono(size: 10, color: SwissColors.adminTextLow),
-                            isDense: true,
-                            fillColor: SwissColors.adminElevated,
-                            filled: true,
-                            border: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(8),
-                              borderSide: const BorderSide(color: SwissColors.adminHairline),
-                            ),
-                          ),
-                          items: const [
-                            DropdownMenuItem(
-                                value: 'approved',
-                                child: Text('Approved (Tayang)')),
-                            DropdownMenuItem(
-                                value: 'pending',
-                                child: Text('Pending (Antrean)')),
-                            DropdownMenuItem(
-                                value: 'rejected',
-                                child: Text('Rejected (Ditolak)')),
-                          ],
-                          onChanged: (v) {
-                            if (v != null) setDialogState(() => status = v);
-                          },
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 10),
-                  Row(
-                    children: [
-                      Expanded(
-                          child: _dialogFieldDark('Harga Buka (Rp)', priceCtrl,
-                              isNumber: true)),
-                      const SizedBox(width: 10),
-                      Expanded(
-                          child: _dialogFieldDark('Harga Baru (Rp)', origPriceCtrl,
-                              isNumber: true)),
-                    ],
-                  ),
-                  const SizedBox(height: 10),
-                  Row(
-                    children: [
-                      Expanded(
-                          child: _dialogFieldDark('Fee Verifikasi (Rp)', feeCtrl,
-                              isNumber: true)),
-                      const SizedBox(width: 10),
-                      Expanded(
-                          child: _dialogFieldDark('Ongkir Kurir (Rp)', ongkirCtrl,
-                              isNumber: true)),
-                    ],
-                  ),
-                  const SizedBox(height: 10),
-                  _dialogFieldDark('Grading Kondisi', condCtrl),
-                  const SizedBox(height: 10),
-                  _dialogFieldDark('Lokasi Kos', locCtrl),
-                  const SizedBox(height: 10),
-                  _dialogFieldDark('Titik Temu COD', codCtrl),
-                  const SizedBox(height: 10),
-                  _dialogFieldDark('Laporan Inspeksi QC Admin', qcCtrl),
-                  const SizedBox(height: 10),
-                  _dialogFieldDark('Deskripsi Lengkap', descCtrl, maxLines: 2),
-                ],
-              ),
-            ),
+          content: Text(
+            'Unit "${prod.namaBarang}" akan dihapus permanen dari katalog.',
+            style: SwissTheme.sans(size: 12.5, color: SwissColors.adminTextLow),
           ),
           actions: [
             TextButton(
-              onPressed: () => Navigator.pop(ctx),
-              child: Text('Batal', style: SwissTheme.sans(size: 12, color: SwissColors.adminTextLow)),
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('Batal'),
             ),
             ElevatedButton(
-              onPressed: () {
-                widget.appState.adminUpdateProduct(
-                  id: prod.id,
-                  namaBarang: titleCtrl.text,
-                  kategori: category,
-                  statusVerifikasi: status,
-                  harga: int.tryParse(priceCtrl.text) ?? prod.harga,
-                  hargaAsli:
-                      int.tryParse(origPriceCtrl.text) ?? prod.hargaAsli,
-                  biayaVerifikasi:
-                      int.tryParse(feeCtrl.text) ?? prod.biayaVerifikasi,
-                  biayaOngkir:
-                      int.tryParse(ongkirCtrl.text) ?? prod.biayaOngkir,
-                  kondisi: condCtrl.text,
-                  lokasiKos: locCtrl.text,
-                  titikCod: codCtrl.text,
-                  catatanQcAdmin: qcCtrl.text,
-                  deskripsi: descCtrl.text,
-                );
-                Navigator.pop(ctx);
-              },
+              onPressed: () => Navigator.pop(ctx, true),
               style: ElevatedButton.styleFrom(
-                backgroundColor: SwissColors.linearLavender,
-                foregroundColor: SwissColors.white,
-                elevation: 0,
+                backgroundColor: SwissColors.dangerRose,
               ),
-              child: const Text('Simpan Perubahan'),
+              child: const Text('Ya, Hapus Barang'),
             ),
           ],
         ),
       ),
     );
+    if (ok == true && mounted) {
+      widget.appState.deleteProduct(prod.id);
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     final s = widget.appState;
     final list = s.filteredAdminProducts;
-    final bool isDesktop = widget.width >= 1024;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // Header & Status Filter Pills
-        Wrap(
-          alignment: WrapAlignment.spaceBetween,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          spacing: 12,
-          runSpacing: 12,
-          children: [
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'KONTROL KATALOG',
-                  style: SwissTheme.mono(
-                      size: 10, color: SwissColors.linearLavender),
+        SwissSplitHeader(
+          title: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'KONTROL KATALOG & QUALITY CONTROL',
+                style: SwissTheme.mono(
+                  size: 10,
+                  color: SwissColors.adminTextIndigo,
                 ),
-                Text(
-                  'Kurasi Fisik & Manajemen Unit',
-                  style: SwissTheme.display(
-                    size: 19,
-                    color: SwissColors.adminTextHigh,
-                  ),
+              ),
+              Text(
+                'Kurasi Fisik & Manajemen Unit Barang',
+                style: SwissTheme.display(
+                  size: 18,
+                  color: SwissColors.adminTextHigh,
                 ),
-              ],
-            ),
-            Wrap(
-              spacing: 6,
-              children: [
-                _statusPill(
-                  label: 'Semua (${s.countAllProducts})',
-                  active: s.adminProductStatusFilter == 'all',
-                  onTap: () => setState(() {
-                    s.adminProductStatusFilter = 'all';
-                  }),
+              ),
+            ],
+          ),
+          trailing: ElevatedButton.icon(
+            onPressed: () {
+              Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => SellProductScreen(appState: s),
                 ),
-                _statusPill(
-                  label: 'Pending (${s.countPendingProducts})',
-                  active: s.adminProductStatusFilter == 'pending',
-                  activeColor: SwissColors.cautionAmber,
-                  onTap: () => setState(() {
-                    s.adminProductStatusFilter = 'pending';
-                  }),
-                ),
-                _statusPill(
-                  label: 'Approved (${s.countApprovedProducts})',
-                  active: s.adminProductStatusFilter == 'approved',
-                  activeColor: SwissColors.verifiedEmerald,
-                  onTap: () => setState(() {
-                    s.adminProductStatusFilter = 'approved';
-                  }),
-                ),
-              ],
-            ),
-          ],
+              );
+            },
+            icon: const Icon(Icons.add, size: 17),
+            label: const Text('Tambah Barang Resmi'),
+          ),
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: 14),
 
-        // Search & Category Filter Bar
+        // Filter & Search Panel
         Container(
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
             color: SwissColors.adminPanel,
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(12),
             border: Border.all(color: SwissColors.adminHairline),
           ),
-          child: LayoutBuilder(
-            builder: (context, constraints) {
-              final bool isWide = constraints.maxWidth >= 640;
-
-              final Widget searchField = SizedBox(
-                height: 44,
-                child: TextField(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              SwissFormRow(
+                first: TextField(
                   controller: _searchCtrl,
                   onChanged: (v) => setState(() => s.adminProductSearch = v),
-                  textAlignVertical: TextAlignVertical.center,
-                  style: SwissTheme.sans(size: 12, color: SwissColors.adminTextHigh),
+                  style: SwissTheme.sans(
+                    size: 12.5,
+                    color: SwissColors.adminTextHigh,
+                  ),
                   decoration: InputDecoration(
                     hintText:
                         'Cari nama barang, penjual, NIM, atau lokasi kos...',
-                    hintStyle: SwissTheme.sans(
-                        size: 12, color: SwissColors.adminTextLow),
-                    isDense: true,
-                    filled: true,
-                    fillColor: SwissColors.adminElevated,
-                    prefixIcon: const Icon(Icons.search,
-                        size: 18, color: SwissColors.adminTextLow),
-                    prefixIconConstraints:
-                        const BoxConstraints(minWidth: 44, minHeight: 44),
+                    prefixIcon: const Icon(
+                      Icons.search,
+                      size: 18,
+                      color: SwissColors.adminTextLow,
+                    ),
                     suffixIcon: _searchCtrl.text.isNotEmpty
-                        ? SizedBox(
-                            width: 40,
-                            height: 44,
-                            child: IconButton(
-                              padding: EdgeInsets.zero,
-                              icon: const Icon(Icons.close,
-                                  size: 16, color: SwissColors.adminTextLow),
-                              onPressed: () {
-                                _searchCtrl.clear();
-                                setState(() => s.adminProductSearch = '');
-                              },
-                            ),
+                        ? IconButton(
+                            tooltip: 'Bersihkan pencarian',
+                            icon: const Icon(Icons.close, size: 17),
+                            onPressed: () {
+                              _searchCtrl.clear();
+                              setState(() => s.adminProductSearch = '');
+                            },
                           )
                         : null,
-                    suffixIconConstraints:
-                        const BoxConstraints(minWidth: 40, minHeight: 44),
-                    contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 14, vertical: 0),
-                    enabledBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(10),
-                      borderSide:
-                          const BorderSide(color: SwissColors.adminHairline),
-                    ),
-                    focusedBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(10),
-                      borderSide: const BorderSide(
-                          color: SwissColors.linearLavender, width: 1.5),
-                    ),
                   ),
                 ),
-              );
-
-              final Widget categoryDropdown = Container(
-                height: 44,
-                padding: const EdgeInsets.symmetric(horizontal: 14),
-                decoration: BoxDecoration(
-                  color: SwissColors.adminElevated,
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: SwissColors.adminHairline),
-                ),
-                child: DropdownButtonHideUnderline(
-                  child: DropdownButton<String>(
-                    value: s.adminProductCategoryFilter,
-                    dropdownColor: SwissColors.adminPanel,
-                    style: SwissTheme.sans(
-                        size: 12, color: SwissColors.adminTextHigh),
-                    icon: const Icon(Icons.keyboard_arrow_down,
-                        size: 18, color: SwissColors.adminTextLow),
-                    isExpanded: true,
-                    items: const [
-                      DropdownMenuItem(
-                          value: 'all', child: Text('Semua Kategori')),
-                      DropdownMenuItem(
-                          value: 'Perabotan', child: Text('Perabotan Kos')),
-                      DropdownMenuItem(
-                          value: 'Elektronik', child: Text('Elektronik Kos')),
-                      DropdownMenuItem(
-                          value: 'Gadget', child: Text('Gadget & PC')),
-                      DropdownMenuItem(
-                          value: 'Buku', child: Text('Buku & Modul')),
-                      DropdownMenuItem(
-                          value: 'Masak', child: Text('Alat Masak')),
-                      DropdownMenuItem(
-                          value: 'Kendaraan', child: Text('Kendaraan & Helm')),
-                    ],
-                    onChanged: (v) {
-                      if (v != null) {
-                        setState(() => s.adminProductCategoryFilter = v);
-                      }
-                    },
+                second: DropdownButtonFormField<String>(
+                  initialValue: s.adminProductCategoryFilter,
+                  dropdownColor: SwissColors.adminPanel,
+                  isExpanded: true,
+                  style: SwissTheme.sans(
+                    size: 12.5,
+                    color: SwissColors.adminTextHigh,
                   ),
-                ),
-              );
-
-              final bool hasFilter = s.adminProductSearch.isNotEmpty ||
-                  s.adminProductCategoryFilter != 'all';
-
-              final Widget resetBtn = Tooltip(
-                message: 'Reset Pencarian & Filter',
-                child: InkWell(
-                  onTap: () {
-                    _searchCtrl.clear();
-                    setState(() {
-                      s.adminProductSearch = '';
-                      s.adminProductCategoryFilter = 'all';
-                    });
-                  },
-                  borderRadius: BorderRadius.circular(10),
-                  child: Container(
-                    height: 44,
-                    width: 44,
-                    decoration: BoxDecoration(
-                      color: SwissColors.adminElevated,
-                      borderRadius: BorderRadius.circular(10),
-                      border:
-                          Border.all(color: SwissColors.adminHairline),
-                    ),
-                    alignment: Alignment.center,
-                    child: const Icon(Icons.refresh,
-                        size: 18, color: SwissColors.linearLavender),
-                  ),
-                ),
-              );
-
-              if (isWide) {
-                return Row(
-                  children: [
-                    Expanded(child: searchField),
-                    const SizedBox(width: 12),
-                    SizedBox(width: 200, child: categoryDropdown),
-                    if (hasFilter) ...[
-                      const SizedBox(width: 10),
-                      resetBtn,
-                    ],
+                  items: const [
+                    DropdownMenuItem(value: 'all', child: Text('Semua Kategori')),
+                    DropdownMenuItem(
+                        value: 'Perabotan', child: Text('Perabotan Kos')),
+                    DropdownMenuItem(
+                        value: 'Elektronik', child: Text('Elektronik Kos')),
+                    DropdownMenuItem(
+                        value: 'Gadget', child: Text('Gadget & Komputer')),
+                    DropdownMenuItem(
+                        value: 'Buku', child: Text('Buku & Modul Kuliah')),
+                    DropdownMenuItem(
+                        value: 'Masak', child: Text('Peralatan Masak')),
+                    DropdownMenuItem(
+                        value: 'Kendaraan',
+                        child: Text('Kendaraan & Aksesoris')),
                   ],
-                );
-              }
-
-              return Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
+                  onChanged: (v) {
+                    if (v != null) {
+                      setState(() => s.adminProductCategoryFilter = v);
+                    }
+                  },
+                ),
+              ),
+              const SizedBox(height: 12),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
                 children: [
-                  searchField,
-                  const SizedBox(height: 10),
-                  Row(
-                    children: [
-                      Expanded(child: categoryDropdown),
-                      if (hasFilter) ...[
-                        const SizedBox(width: 8),
-                        resetBtn,
-                      ],
-                    ],
+                  _filterTabButton(
+                    label: 'Semua (${s.countAllProducts})',
+                    active: s.adminProductStatusFilter == 'all',
+                    onTap: () =>
+                        setState(() => s.adminProductStatusFilter = 'all'),
+                  ),
+                  _filterTabButton(
+                    label: 'Antrean QC (${s.countPendingProducts})',
+                    active: s.adminProductStatusFilter == 'pending',
+                    onTap: () =>
+                        setState(() => s.adminProductStatusFilter = 'pending'),
+                  ),
+                  _filterTabButton(
+                    label: 'Tayang (${s.countApprovedProducts})',
+                    active: s.adminProductStatusFilter == 'approved',
+                    onTap: () =>
+                        setState(() => s.adminProductStatusFilter = 'approved'),
+                  ),
+                  _filterTabButton(
+                    label: 'Ditolak (${s.countRejectedProducts})',
+                    active: s.adminProductStatusFilter == 'rejected',
+                    onTap: () =>
+                        setState(() => s.adminProductStatusFilter = 'rejected'),
                   ),
                 ],
-              );
-            },
+              ),
+            ],
           ),
         ),
         const SizedBox(height: 16),
 
-        // Dual Responsive View
-        if (!isDesktop)
-          Column(
-            children: list.map((prod) {
-              return Container(
-                margin: const EdgeInsets.only(bottom: 12),
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: SwissColors.adminPanel,
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: SwissColors.adminHairline),
-                ),
+        if (list.isEmpty)
+          _buildDarkEmptyState(
+            icon: Icons.inventory_2_outlined,
+            title: 'Tidak Ada Barang yang Cocok',
+            subtitle:
+                'Reset pencarian atau filter status untuk melihat unit inventaris lainnya.',
+            onReset: () {
+              _searchCtrl.clear();
+              setState(() {
+                s.adminProductSearch = '';
+                s.adminProductCategoryFilter = 'all';
+                s.adminProductStatusFilter = 'all';
+              });
+            },
+          )
+        else
+          ...list.map((prod) => _buildProductRowCard(context, prod)),
+      ],
+    );
+  }
+
+  Widget _buildProductRowCard(BuildContext context, ProductModel prod) {
+    final s = widget.appState;
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: SwissColors.adminPanel,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: SwissColors.adminHairline),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              ProductImageBox(
+                imageUrl: prod.foto,
+                productName: prod.namaBarang,
+                category: prod.kategori,
+                width: 64,
+                height: 64,
+                borderRadius: BorderRadius.circular(10),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(
-                      children: [
-                        ClipRRect(
-                          borderRadius: BorderRadius.circular(8),
-                          child: Image.network(
-                            prod.foto,
-                            width: 60,
-                            height: 60,
-                            cacheWidth: 150,
-                            cacheHeight: 150,
-                            fit: BoxFit.cover,
-                            errorBuilder: (_, __, ___) => Container(
-                              width: 60,
-                              height: 60,
+                    SwissSplitHeader(
+                      title: Text(
+                        'ID #${prod.id} • ${prod.kategori.toUpperCase()}',
+                        style: SwissTheme.mono(
+                          size: 10,
+                          color: SwissColors.adminTextIndigo,
+                        ),
+                      ),
+                      trailing: Wrap(
+                        spacing: 6,
+                        children: [
+                          _statusBadge(prod.statusVerifikasi),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 7, vertical: 3),
+                            decoration: BoxDecoration(
                               color: SwissColors.adminElevated,
-                              child: const Icon(Icons.inventory_2_outlined,
-                                  color: SwissColors.adminTextLow),
+                              borderRadius: BorderRadius.circular(4),
+                              border:
+                                  Border.all(color: SwissColors.adminHairline),
+                            ),
+                            child: Text(
+                              prod.terjual ? 'TERPESAN' : 'TERSEDIA',
+                              style: SwissTheme.mono(
+                                size: 9.5,
+                                weight: FontWeight.w700,
+                                color: prod.terjual
+                                    ? SwissColors.adminTextAmber
+                                    : SwissColors.adminTextEmerald,
+                              ),
                             ),
                           ),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(
-                                mainAxisAlignment:
-                                    MainAxisAlignment.spaceBetween,
-                                children: [
-                                  Expanded(
-                                    child: Text(
-                                      prod.kategori.toUpperCase(),
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: SwissTheme.mono(
-                                          size: 9,
-                                          color: SwissColors.linearLavender),
-                                    ),
-                                  ),
-                                  const SizedBox(width: 6),
-                                  _statusBadge(prod.statusVerifikasi),
-                                ],
-                              ),
-                              Text(
-                                prod.namaBarang,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: SwissTheme.display(
-                                  size: 14,
-                                  color: SwissColors.adminTextHigh,
-                                ),
-                              ),
-                              Text(
-                                SwissTheme.formatRupiah(prod.harga),
-                                style: SwissTheme.display(
-                                  size: 14,
-                                  color: SwissColors.adminTextHigh,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 10),
-                    Row(
-                      children: [
-                        if (prod.statusVerifikasi != 'approved') ...[
-                          Expanded(
-                            child: ElevatedButton(
-                              onPressed: () => s.approveProduct(prod.id),
-                              style: ElevatedButton.styleFrom(
-                                  backgroundColor: SwissColors.verifiedEmerald,
-                                  foregroundColor: SwissColors.white),
-                              child: const Text('APPROVE'),
-                            ),
-                          ),
-                          const SizedBox(width: 8),
                         ],
-                        Expanded(
-                          child: OutlinedButton(
-                            onPressed: () => _openEditProductDialog(prod),
-                            style: OutlinedButton.styleFrom(
-                              side: const BorderSide(color: SwissColors.adminHairline),
-                              foregroundColor: SwissColors.adminTextHigh,
-                            ),
-                            child: const Text('EDIT / QC'),
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      prod.namaBarang,
+                      style: SwissTheme.display(
+                        size: 14.5,
+                        color: SwissColors.adminTextHigh,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      'Penjual: ${prod.namaPenjual} (NIM: ${prod.nimPenjual}) • Kos: ${prod.lokasiKos}',
+                      style: SwissTheme.sans(
+                        size: 11.5,
+                        color: SwissColors.adminTextLow,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Wrap(
+                      spacing: 12,
+                      runSpacing: 4,
+                      children: [
+                        Text(
+                          'Harga: ${SwissTheme.formatRupiah(prod.harga)}',
+                          style: SwissTheme.mono(
+                            size: 11.5,
+                            weight: FontWeight.w700,
+                            color: SwissColors.adminTextHigh,
                           ),
                         ),
-                        const SizedBox(width: 8),
-                        OutlinedButton(
-                          onPressed: () => s.deleteProduct(prod.id),
-                          style: OutlinedButton.styleFrom(
-                              side: const BorderSide(color: SwissColors.adminHairline),
-                              foregroundColor: SwissColors.dangerRose),
-                          child: const Text('DEL'),
+                        Text(
+                          'Fee Rekber: ${SwissTheme.formatRupiah(prod.biayaVerifikasi)}',
+                          style: SwissTheme.mono(
+                            size: 11,
+                            color: SwissColors.adminTextEmerald,
+                          ),
+                        ),
+                        Text(
+                          'COD: ${prod.titikCod}',
+                          style: SwissTheme.sans(
+                            size: 11.5,
+                            color: SwissColors.adminTextLow,
+                          ),
                         ),
                       ],
                     ),
                   ],
                 ),
-              );
-            }).toList(),
-          )
-        else
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
           Container(
             width: double.infinity,
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             decoration: BoxDecoration(
-              color: SwissColors.adminPanel,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: SwissColors.adminHairline),
+              color: SwissColors.adminVoid,
+              borderRadius: BorderRadius.circular(8),
             ),
-            child: SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(minWidth: 880),
-                child: Theme(
-                  data: ThemeData.dark(),
-                  child: DataTable(
-                    headingRowColor: WidgetStateProperty.all(SwissColors.adminElevated),
-                    columns: [
-                      DataColumn(
-                          label: Text('UNIT & FOTO',
-                              style: SwissTheme.mono(size: 10, color: SwissColors.adminTextLow))),
-                      DataColumn(
-                          label: Text('KATEGORI & KONDISI',
-                              style: SwissTheme.mono(size: 10, color: SwissColors.adminTextLow))),
-                      DataColumn(
-                          label:
-                              Text('PENJUAL', style: SwissTheme.mono(size: 10, color: SwissColors.adminTextLow))),
-                      DataColumn(
-                          label: Text('HARGA & FEE QC',
-                              style: SwissTheme.mono(size: 10, color: SwissColors.adminTextLow))),
-                      DataColumn(
-                          label: Text('TITIK COD',
-                              style: SwissTheme.mono(size: 10, color: SwissColors.adminTextLow))),
-                      DataColumn(
-                          label:
-                              Text('STATUS', style: SwissTheme.mono(size: 10, color: SwissColors.adminTextLow))),
-                      DataColumn(
-                          label:
-                              Text('KONTROL', style: SwissTheme.mono(size: 10, color: SwissColors.adminTextLow))),
-                    ],
-                    rows: list.map((prod) {
-                      return DataRow(
-                        cells: [
-                          DataCell(
-                            Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                ClipRRect(
-                                  borderRadius: BorderRadius.circular(6),
-                                  child: Image.network(
-                                    prod.foto,
-                                    width: 38,
-                                    height: 38,
-                                    cacheWidth: 100,
-                                    cacheHeight: 100,
-                                    fit: BoxFit.cover,
-                                    errorBuilder: (_, __, ___) => Container(
-                                      width: 38,
-                                      height: 38,
-                                      color: SwissColors.adminElevated,
-                                    ),
-                                  ),
-                                ),
-                                const SizedBox(width: 10),
-                                ConstrainedBox(
-                                  constraints:
-                                      const BoxConstraints(maxWidth: 170),
-                                  child: Column(
-                                    mainAxisAlignment: MainAxisAlignment.center,
-                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        prod.namaBarang,
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: SwissTheme.sans(
-                                            size: 12,
-                                            weight: FontWeight.w600,
-                                            color: SwissColors.adminTextHigh),
-                                      ),
-                                      Text('ID #${prod.id}',
-                                          style: SwissTheme.mono(
-                                              size: 10,
-                                              color: SwissColors.adminTextLow)),
-                                    ],
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          DataCell(
-                            ConstrainedBox(
-                              constraints: const BoxConstraints(maxWidth: 160),
-                              child: Column(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(prod.kategori.toUpperCase(),
-                                      style: SwissTheme.mono(
-                                          size: 10,
-                                          color: SwissColors.linearLavender)),
-                                  Text(
-                                    prod.kondisi,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: SwissTheme.sans(
-                                        size: 11, color: SwissColors.adminTextLow),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                          DataCell(
-                            Column(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(prod.namaPenjual,
-                                    style: SwissTheme.sans(
-                                        size: 12,
-                                        weight: FontWeight.w600,
-                                        color: SwissColors.adminTextHigh)),
-                                Text('NIM: ${prod.nimPenjual}',
-                                    style: SwissTheme.mono(
-                                        size: 10, color: SwissColors.adminTextLow)),
-                              ],
-                            ),
-                          ),
-                          DataCell(
-                            Column(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(SwissTheme.formatRupiah(prod.harga),
-                                    style: SwissTheme.mono(
-                                        size: 11,
-                                        weight: FontWeight.w700,
-                                        color: SwissColors.adminTextHigh)),
-                                Text(
-                                    'Fee: ${SwissTheme.formatRupiah(prod.biayaVerifikasi)}',
-                                    style: SwissTheme.mono(
-                                        size: 10,
-                                        color: SwissColors.verifiedEmerald)),
-                              ],
-                            ),
-                          ),
-                          DataCell(
-                            ConstrainedBox(
-                              constraints: const BoxConstraints(maxWidth: 150),
-                              child: Column(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(prod.titikCod,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: SwissTheme.sans(
-                                          size: 11, color: SwissColors.adminTextHigh)),
-                                  Text(prod.lokasiKos,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: SwissTheme.sans(
-                                          size: 10,
-                                          color: SwissColors.adminTextLow)),
-                                ],
-                              ),
-                            ),
-                          ),
-                          DataCell(_statusBadge(prod.statusVerifikasi)),
-                          DataCell(
-                            Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                if (prod.statusVerifikasi != 'approved') ...[
-                                  InkWell(
-                                    onTap: () => s.approveProduct(prod.id),
-                                    child: _actionChip('APPROVE',
-                                        bg: SwissColors.verifiedEmerald,
-                                        fg: SwissColors.white),
-                                  ),
-                                  const SizedBox(width: 6),
-                                ],
-                                InkWell(
-                                  onTap: () => _openEditProductDialog(prod),
-                                  child: _actionChip('EDIT',
-                                      bg: SwissColors.adminElevated,
-                                      fg: SwissColors.adminTextHigh),
-                                ),
-                                const SizedBox(width: 6),
-                                InkWell(
-                                  onTap: () => s.deleteProduct(prod.id),
-                                  child: _actionChip('DEL',
-                                      bg: SwissColors.adminElevated,
-                                      fg: SwissColors.dangerRose),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      );
-                    }).toList(),
-                  ),
-                ),
+            child: Text(
+              'Laporan QC: ${prod.catatanQcAdmin}',
+              style: SwissTheme.sans(
+                size: 11.5,
+                color: SwissColors.adminTextLow,
               ),
             ),
           ),
-      ],
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              if (prod.statusVerifikasi != 'approved')
+                ElevatedButton.icon(
+                  onPressed: () => s.approveProduct(prod.id),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: SwissColors.verifiedEmerald,
+                  ),
+                  icon: const Icon(Icons.check_circle_outline, size: 17),
+                  label: const Text('Setujui Tayang'),
+                ),
+              OutlinedButton.icon(
+                onPressed: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => AdminProductEditorPage(
+                        appState: s,
+                        product: prod,
+                      ),
+                    ),
+                  );
+                },
+                icon: const Icon(Icons.edit_note, size: 18),
+                label: const Text('Inspeksi QC & Edit'),
+              ),
+              OutlinedButton.icon(
+                onPressed: () => _confirmDeleteProduct(prod),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: SwissColors.adminTextRose,
+                  side: const BorderSide(color: SwissColors.adminTextRose),
+                ),
+                icon: const Icon(Icons.delete_outline, size: 17),
+                label: const Text('Hapus'),
+              ),
+            ],
+          ),
+        ],
+      ),
     );
   }
 }
 
 /// ============================================================================
-/// TAB 3: VERIFIKASI IDENTITAS MAHASISWA & USER (admin/users.php) - LINEAR DARK
+/// TAB 4: VERIFIKASI IDENTITAS KTM & MANAJEMEN AKUN PENGGUNA
 /// ============================================================================
 class _AdminUsersView extends StatefulWidget {
   final CampusTradeState appState;
@@ -2269,722 +2388,332 @@ class _AdminUsersViewState extends State<_AdminUsersView> {
   final TextEditingController _searchCtrl = TextEditingController();
 
   @override
+  void initState() {
+    super.initState();
+    _searchCtrl.text = widget.appState.adminUserSearch;
+  }
+
+  @override
   void dispose() {
     _searchCtrl.dispose();
     super.dispose();
   }
 
-  void _openKtmInspectionModal(UserModel u) {
-    showDialog(
+  Future<void> _confirmDeleteUser(UserModel u) async {
+    final bool? ok = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: SwissColors.adminPanel,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
-          side: const BorderSide(color: SwissColors.adminHairline),
-        ),
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('VERIFIKASI DOKUMEN KTM / KRS',
-                style: SwissTheme.mono(size: 10, color: SwissColors.linearLavender)),
-            Text(u.nama,
-                style: SwissTheme.display(size: 16, color: SwissColors.adminTextHigh)),
-            Text('NIM: ${u.nim} • @${u.username}',
-                style: SwissTheme.mono(size: 11, color: SwissColors.adminTextLow)),
-          ],
-        ),
-        content: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 440),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              // Simulated Official UPI YPTK Student ID Card (KTM)
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: SwissColors.adminVoid,
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: SwissColors.adminHairline),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Expanded(
-                          child: Text(
-                            'KARTU TANDA MAHASISWA // UPI YPTK PADANG',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: SwissTheme.mono(
-                                size: 9, color: SwissColors.linearLavender),
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 6, vertical: 2),
-                          decoration: BoxDecoration(
-                            color: SwissColors.verifiedEmerald,
-                            borderRadius: BorderRadius.circular(4),
-                          ),
-                          child: Text(
-                            'AKTIF',
-                            style: SwissTheme.mono(
-                                size: 8, color: SwissColors.white),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 14),
-                    Row(
-                      children: [
-                        Container(
-                          width: 54,
-                          height: 64,
-                          decoration: BoxDecoration(
-                            color: SwissColors.adminElevated,
-                            borderRadius: BorderRadius.circular(6),
-                            border: Border.all(color: SwissColors.adminHairline),
-                          ),
-                          alignment: Alignment.center,
-                          child: Text(
-                            u.initials,
-                            style: SwissTheme.display(
-                                size: 18, color: SwissColors.adminTextHigh),
-                          ),
-                        ),
-                        const SizedBox(width: 14),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                u.nama.toUpperCase(),
-                                style: SwissTheme.display(
-                                    size: 14, color: SwissColors.adminTextHigh),
-                              ),
-                              const SizedBox(height: 4),
-                              Text(
-                                'NIM: ${u.nim}',
-                                style: SwissTheme.mono(
-                                    size: 11, color: SwissColors.verifiedEmerald),
-                              ),
-                              const SizedBox(height: 2),
-                              Text(
-                                u.jurusan,
-                                style: SwissTheme.sans(
-                                    size: 11, color: SwissColors.adminTextLow),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 12),
-              Container(
-                padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(
-                  color: SwissColors.adminElevated,
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: SwissColors.adminHairline),
-                ),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text('PROGRAM STUDI',
-                        style: SwissTheme.mono(
-                            size: 10, color: SwissColors.adminTextLow)),
-                    Flexible(
-                      child: Text(u.jurusan,
-                          style: SwissTheme.sans(
-                              size: 12,
-                              weight: FontWeight.w600,
-                              color: SwissColors.adminTextHigh)),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: Text('Tutup', style: SwissTheme.sans(size: 12, color: SwissColors.adminTextLow)),
-          ),
-          if (u.statusVerifikasi != 'rejected')
-            OutlinedButton(
-              onPressed: () {
-                widget.appState.rejectUserKtm(u.id, 'Foto KTM buram / identitas tidak terbaca jelas.');
-                Navigator.pop(ctx);
-              },
-              style: OutlinedButton.styleFrom(
-                foregroundColor: SwissColors.rose500,
-                side: const BorderSide(color: SwissColors.rose500),
-              ),
-              child: const Text('Tolak KTM'),
-            ),
-          if (u.statusVerifikasi != 'approved')
-            ElevatedButton(
-              onPressed: () {
-                widget.appState.approveUserKtm(u.id);
-                Navigator.pop(ctx);
-              },
-              style: ElevatedButton.styleFrom(
-                backgroundColor: SwissColors.verifiedEmerald,
-                foregroundColor: SwissColors.white,
-                elevation: 0,
-              ),
-              child: const Text('Validasi & Setujui KTM'),
-            ),
-        ],
-      ),
-    );
-  }
-
-  void _openEditUserDialog(UserModel u) {
-    final namaCtrl = TextEditingController(text: u.nama);
-    final nimCtrl = TextEditingController(text: u.nim);
-    final jurusanCtrl = TextEditingController(text: u.jurusan);
-    final waCtrl = TextEditingController(text: u.noWa);
-    String status = u.statusVerifikasi;
-    String role = u.role;
-
-    showDialog(
-      context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setDialogState) => AlertDialog(
+      builder: (ctx) => Theme(
+        data: SwissTheme.darkAdminTheme,
+        child: AlertDialog(
           backgroundColor: SwissColors.adminPanel,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
-            side: const BorderSide(color: SwissColors.adminHairline),
+          title: Text(
+            'Hapus Akun @${u.username}?',
+            style: SwissTheme.display(size: 16, color: SwissColors.adminTextHigh),
           ),
-          title: Text('Edit Data User',
-              style: SwissTheme.display(size: 16, color: SwissColors.adminTextHigh)),
-          content: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 420),
-            child: SingleChildScrollView(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  _dialogFieldDark('Nama Lengkap *', namaCtrl),
-                  const SizedBox(height: 10),
-                  _dialogFieldDark('NIM Mahasiswa *', nimCtrl),
-                  const SizedBox(height: 10),
-                  _dialogFieldDark('Program Studi *', jurusanCtrl),
-                  const SizedBox(height: 10),
-                  _dialogFieldDark('Nomor WhatsApp *', waCtrl),
-                  const SizedBox(height: 10),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: DropdownButtonFormField<String>(
-                          initialValue: status,
-                          dropdownColor: SwissColors.adminPanel,
-                          style: SwissTheme.sans(size: 12, color: SwissColors.adminTextHigh),
-                          decoration: InputDecoration(
-                            labelText: 'Status KTM',
-                            labelStyle: SwissTheme.mono(size: 10, color: SwissColors.adminTextLow),
-                            isDense: true,
-                            fillColor: SwissColors.adminElevated,
-                            filled: true,
-                            border: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(8),
-                              borderSide: const BorderSide(color: SwissColors.adminHairline),
-                            ),
-                          ),
-                          items: const [
-                            DropdownMenuItem(value: 'approved', child: Text('Approved')),
-                            DropdownMenuItem(value: 'pending', child: Text('Pending')),
-                            DropdownMenuItem(value: 'rejected', child: Text('Rejected')),
-                          ],
-                          onChanged: (v) {
-                            if (v != null) setDialogState(() => status = v);
-                          },
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: DropdownButtonFormField<String>(
-                          initialValue: role,
-                          dropdownColor: SwissColors.adminPanel,
-                          style: SwissTheme.sans(size: 12, color: SwissColors.adminTextHigh),
-                          decoration: InputDecoration(
-                            labelText: 'Role',
-                            labelStyle: SwissTheme.mono(size: 10, color: SwissColors.adminTextLow),
-                            isDense: true,
-                            fillColor: SwissColors.adminElevated,
-                            filled: true,
-                            border: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(8),
-                              borderSide: const BorderSide(color: SwissColors.adminHairline),
-                            ),
-                          ),
-                          items: const [
-                            DropdownMenuItem(value: 'mahasiswa', child: Text('Mahasiswa')),
-                            DropdownMenuItem(value: 'admin', child: Text('Admin')),
-                          ],
-                          onChanged: (v) {
-                            if (v != null) setDialogState(() => role = v);
-                          },
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
+          content: Text(
+            'Data akun ${u.nama} (NIM: ${u.nim}) akan dihapus dari sistem.',
+            style: SwissTheme.sans(size: 12.5, color: SwissColors.adminTextLow),
           ),
           actions: [
             TextButton(
-              onPressed: () => Navigator.pop(ctx),
-              child: Text('Batal', style: SwissTheme.sans(size: 12, color: SwissColors.adminTextLow)),
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('Batal'),
             ),
             ElevatedButton(
-              onPressed: () {
-                widget.appState.adminUpdateUser(
-                  id: u.id,
-                  nama: namaCtrl.text,
-                  jurusan: jurusanCtrl.text,
-                  whatsapp: waCtrl.text,
-                  statusVerifikasi: status,
-                  role: role,
-                );
-                Navigator.pop(ctx);
-              },
+              onPressed: () => Navigator.pop(ctx, true),
               style: ElevatedButton.styleFrom(
-                backgroundColor: SwissColors.linearLavender,
-                foregroundColor: SwissColors.white,
-                elevation: 0,
+                backgroundColor: SwissColors.dangerRose,
               ),
-              child: const Text('Simpan'),
+              child: const Text('Ya, Hapus Akun'),
             ),
           ],
         ),
       ),
     );
-  }
-
-  void _openResetPassDialog(UserModel u) {
-    final passCtrl = TextEditingController();
-    showDialog(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: SwissColors.adminPanel,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
-          side: const BorderSide(color: SwissColors.adminHairline),
-        ),
-        title: Text('Reset Password User',
-            style: SwissTheme.display(size: 16, color: SwissColors.adminTextHigh)),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('Reset password untuk @${u.username} (${u.nama}):',
-                style: SwissTheme.sans(size: 12, color: SwissColors.adminTextLow)),
-            const SizedBox(height: 10),
-            _dialogFieldDark('Password Baru', passCtrl),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: Text('Batal', style: SwissTheme.sans(size: 12, color: SwissColors.adminTextLow)),
-          ),
-          ElevatedButton(
-            onPressed: () {
-              if (passCtrl.text.isNotEmpty) {
-                widget.appState.adminResetUserPassword(u.id, passCtrl.text);
-              }
-              Navigator.pop(ctx);
-            },
-            style: ElevatedButton.styleFrom(
-              backgroundColor: SwissColors.linearLavender,
-              foregroundColor: SwissColors.white,
-            ),
-            child: const Text('Update Password'),
-          ),
-        ],
-      ),
-    );
+    if (ok == true && mounted) {
+      widget.appState.adminDeleteUser(u.id);
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     final s = widget.appState;
     final users = s.filteredAdminUsers;
-    final bool isDesktop = widget.width >= 1024;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Wrap(
-          alignment: WrapAlignment.spaceBetween,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          spacing: 12,
-          runSpacing: 12,
-          children: [
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('VERIFIKASI MAHASISWA',
-                    style: SwissTheme.mono(
-                        size: 10, color: SwissColors.linearLavender)),
-                Text('Validasi KTM & Manajemen Akun',
-                    style: SwissTheme.display(
-                      size: 19,
-                      color: SwissColors.adminTextHigh,
-                    )),
-              ],
-            ),
-            Wrap(
-              spacing: 6,
-              children: [
-                _statusPill(
-                  label: 'Semua (${s.countAllUsers})',
-                  active: s.adminUserStatusFilter == 'all',
-                  onTap: () => setState(() => s.adminUserStatusFilter = 'all'),
+        SwissSplitHeader(
+          title: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'VERIFIKASI CIVITAS AKADEMIKA',
+                style: SwissTheme.mono(
+                  size: 10,
+                  color: SwissColors.adminTextIndigo,
                 ),
-                _statusPill(
-                  label: 'Pending (${s.countPendingUsers})',
-                  active: s.adminUserStatusFilter == 'pending',
-                  activeColor: SwissColors.cautionAmber,
-                  onTap: () => setState(() => s.adminUserStatusFilter = 'pending'),
+              ),
+              Text(
+                'Validasi KTM & Manajemen Akun',
+                style: SwissTheme.display(
+                  size: 18,
+                  color: SwissColors.adminTextHigh,
                 ),
-                _statusPill(
-                  label: 'Approved (${s.countApprovedUsers})',
-                  active: s.adminUserStatusFilter == 'approved',
-                  activeColor: SwissColors.verifiedEmerald,
-                  onTap: () => setState(() => s.adminUserStatusFilter = 'approved'),
+              ),
+            ],
+          ),
+          trailing: ElevatedButton.icon(
+            onPressed: () {
+              Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => AdminUserFormPage(appState: s),
                 ),
-              ],
-            ),
-          ],
+              );
+            },
+            icon: const Icon(Icons.person_add_outlined, size: 17),
+            label: const Text('Tambah Akun Baru'),
+          ),
         ),
-        const SizedBox(height: 16),
-
-        // Search Bar
+        const SizedBox(height: 14),
         Container(
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
             color: SwissColors.adminPanel,
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(12),
             border: Border.all(color: SwissColors.adminHairline),
           ),
-          child: Row(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Expanded(
-                child: SizedBox(
-                  height: 44,
-                  child: TextField(
-                    controller: _searchCtrl,
-                    onChanged: (v) => setState(() => s.adminUserSearch = v),
-                    textAlignVertical: TextAlignVertical.center,
-                    style: SwissTheme.sans(
-                        size: 12, color: SwissColors.adminTextHigh),
-                    decoration: InputDecoration(
-                      hintText:
-                          'Cari nama mahasiswa, username, NIM, atau jurusan...',
-                      hintStyle: SwissTheme.sans(
-                          size: 12, color: SwissColors.adminTextLow),
-                      isDense: true,
-                      filled: true,
-                      fillColor: SwissColors.adminElevated,
-                      prefixIcon: const Icon(Icons.search,
-                          size: 18, color: SwissColors.adminTextLow),
-                      prefixIconConstraints:
-                          const BoxConstraints(minWidth: 44, minHeight: 44),
-                      suffixIcon: _searchCtrl.text.isNotEmpty
-                          ? SizedBox(
-                              width: 40,
-                              height: 44,
-                              child: IconButton(
-                                padding: EdgeInsets.zero,
-                                icon: const Icon(Icons.close,
-                                    size: 16, color: SwissColors.adminTextLow),
-                                onPressed: () {
-                                  _searchCtrl.clear();
-                                  setState(() => s.adminUserSearch = '');
-                                },
-                              ),
-                            )
-                          : null,
-                      suffixIconConstraints:
-                          const BoxConstraints(minWidth: 40, minHeight: 44),
-                      contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 14, vertical: 0),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(10),
-                        borderSide:
-                            const BorderSide(color: SwissColors.adminHairline),
-                      ),
-                      enabledBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(10),
-                        borderSide:
-                            const BorderSide(color: SwissColors.adminHairline),
-                      ),
-                      focusedBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(10),
-                        borderSide: const BorderSide(
-                            color: SwissColors.linearLavender, width: 1.5),
-                      ),
-                    ),
+              TextField(
+                controller: _searchCtrl,
+                onChanged: (v) => setState(() => s.adminUserSearch = v),
+                style: SwissTheme.sans(
+                  size: 12.5,
+                  color: SwissColors.adminTextHigh,
+                ),
+                decoration: InputDecoration(
+                  hintText:
+                      'Cari nama mahasiswa, username, NIM, jurusan, atau WhatsApp...',
+                  prefixIcon: const Icon(
+                    Icons.search,
+                    size: 18,
+                    color: SwissColors.adminTextLow,
                   ),
+                  suffixIcon: _searchCtrl.text.isNotEmpty
+                      ? IconButton(
+                          tooltip: 'Bersihkan pencarian',
+                          icon: const Icon(Icons.close, size: 17),
+                          onPressed: () {
+                            _searchCtrl.clear();
+                            setState(() => s.adminUserSearch = '');
+                          },
+                        )
+                      : null,
                 ),
               ),
-              if (s.adminUserSearch.isNotEmpty) ...[
-                const SizedBox(width: 10),
-                Tooltip(
-                  message: 'Reset Pencarian',
-                  child: InkWell(
-                    onTap: () {
-                      _searchCtrl.clear();
-                      setState(() => s.adminUserSearch = '');
-                    },
-                    borderRadius: BorderRadius.circular(10),
-                    child: Container(
-                      height: 44,
-                      width: 44,
-                      decoration: BoxDecoration(
-                        color: SwissColors.adminElevated,
-                        borderRadius: BorderRadius.circular(10),
-                        border:
-                            Border.all(color: SwissColors.adminHairline),
-                      ),
-                      alignment: Alignment.center,
-                      child: const Icon(Icons.refresh,
-                          size: 18, color: SwissColors.linearLavender),
-                    ),
+              const SizedBox(height: 12),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  _filterTabButton(
+                    label: 'Semua (${s.countAllUsers})',
+                    active: s.adminUserStatusFilter == 'all',
+                    onTap: () =>
+                        setState(() => s.adminUserStatusFilter = 'all'),
                   ),
-                ),
-              ],
+                  _filterTabButton(
+                    label: 'Antrean KTM (${s.countPendingUsers})',
+                    active: s.adminUserStatusFilter == 'pending',
+                    onTap: () =>
+                        setState(() => s.adminUserStatusFilter = 'pending'),
+                  ),
+                  _filterTabButton(
+                    label: 'Terverifikasi (${s.countApprovedUsers})',
+                    active: s.adminUserStatusFilter == 'approved',
+                    onTap: () =>
+                        setState(() => s.adminUserStatusFilter = 'approved'),
+                  ),
+                  _filterTabButton(
+                    label: 'Ditolak (${s.countRejectedUsers})',
+                    active: s.adminUserStatusFilter == 'rejected',
+                    onTap: () =>
+                        setState(() => s.adminUserStatusFilter = 'rejected'),
+                  ),
+                ],
+              ),
             ],
           ),
         ),
         const SizedBox(height: 16),
+        if (users.isEmpty)
+          _buildDarkEmptyState(
+            icon: Icons.people_outline,
+            title: 'Tidak Ada Pengguna pada Filter Ini',
+            subtitle:
+                'Reset pencarian atau filter status KTM untuk menampilkan seluruh akun terdaftar.',
+            onReset: () {
+              _searchCtrl.clear();
+              setState(() {
+                s.adminUserSearch = '';
+                s.adminUserStatusFilter = 'all';
+              });
+            },
+          )
+        else
+          ...users.map((u) => _buildUserCard(context, u)),
+      ],
+    );
+  }
 
-        if (isDesktop)
-          Container(
-            width: double.infinity,
-            decoration: BoxDecoration(
-              color: SwissColors.adminPanel,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: SwissColors.adminHairline),
-            ),
-            child: SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(minWidth: 880),
-                child: Theme(
-                  data: ThemeData.dark(),
-                  child: DataTable(
-                    headingRowColor: WidgetStateProperty.all(SwissColors.adminElevated),
-                    columns: [
-                      DataColumn(label: Text('MAHASISWA', style: SwissTheme.mono(size: 10, color: SwissColors.adminTextLow))),
-                      DataColumn(label: Text('NIM', style: SwissTheme.mono(size: 10, color: SwissColors.adminTextLow))),
-                      DataColumn(label: Text('PROGRAM STUDI', style: SwissTheme.mono(size: 10, color: SwissColors.adminTextLow))),
-                      DataColumn(label: Text('WHATSAPP', style: SwissTheme.mono(size: 10, color: SwissColors.adminTextLow))),
-                      DataColumn(label: Text('STATUS KTM', style: SwissTheme.mono(size: 10, color: SwissColors.adminTextLow))),
-                      DataColumn(label: Text('AKSI VALIDASI', style: SwissTheme.mono(size: 10, color: SwissColors.adminTextLow))),
-                    ],
-                    rows: users.map((u) {
-                      final bool isAdminAcc = u.role == 'admin';
-                      return DataRow(
-                        cells: [
-                          DataCell(
-                            Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Container(
-                                  width: 32,
-                                  height: 32,
-                                  decoration: BoxDecoration(
-                                    color: SwissColors.adminElevated,
-                                    borderRadius: BorderRadius.circular(6),
-                                    border: Border.all(color: SwissColors.adminHairline),
-                                  ),
-                                  alignment: Alignment.center,
-                                  child: Text(
-                                    u.initials,
-                                    style: SwissTheme.mono(
-                                        size: 11,
-                                        weight: FontWeight.w700,
-                                        color: SwissColors.linearLavender),
-                                  ),
-                                ),
-                                const SizedBox(width: 10),
-                                Column(
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(u.nama,
-                                        style: SwissTheme.sans(
-                                            size: 12,
-                                            weight: FontWeight.w600,
-                                            color: SwissColors.adminTextHigh)),
-                                    Text('@${u.username}',
-                                        style: SwissTheme.mono(
-                                            size: 10, color: SwissColors.adminTextLow)),
-                                  ],
-                                ),
-                              ],
-                            ),
-                          ),
-                          DataCell(Text(u.nim, style: SwissTheme.mono(size: 11, color: SwissColors.adminTextHigh))),
-                          DataCell(Text(u.jurusan, style: SwissTheme.sans(size: 12, color: SwissColors.adminTextLow))),
-                          DataCell(Text(u.noWa, style: SwissTheme.mono(size: 11, color: SwissColors.adminTextLow))),
-                          DataCell(_statusBadge(u.statusVerifikasi)),
-                          DataCell(
-                            Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                InkWell(
-                                  onTap: () => _openKtmInspectionModal(u),
-                                  child: _actionChip('KTM',
-                                      bg: SwissColors.adminElevated,
-                                      fg: SwissColors.linearLavender),
-                                ),
-                                const SizedBox(width: 6),
-                                if (u.statusVerifikasi != 'approved') ...[
-                                  InkWell(
-                                    onTap: () => s.approveUserKtm(u.id),
-                                    child: _actionChip('APPROVE',
-                                        bg: SwissColors.verifiedEmerald,
-                                        fg: SwissColors.white),
-                                  ),
-                                  const SizedBox(width: 6),
-                                ],
-                                InkWell(
-                                  onTap: () => _openEditUserDialog(u),
-                                  child: _actionChip('EDIT',
-                                      bg: SwissColors.adminElevated,
-                                      fg: SwissColors.adminTextHigh),
-                                ),
-                                const SizedBox(width: 6),
-                                InkWell(
-                                  onTap: () => _openResetPassDialog(u),
-                                  child: _actionChip('KEY',
-                                      bg: SwissColors.adminElevated,
-                                      fg: SwissColors.adminTextLow),
-                                ),
-                                if (!isAdminAcc) ...[
-                                  const SizedBox(width: 6),
-                                  InkWell(
-                                    onTap: () => s.adminDeleteUser(u.id),
-                                    child: _actionChip('DEL',
-                                        bg: SwissColors.adminElevated,
-                                        fg: SwissColors.dangerRose),
-                                  ),
-                                ],
-                              ],
-                            ),
-                          ),
-                        ],
-                      );
-                    }).toList(),
+  Widget _buildUserCard(BuildContext context, UserModel u) {
+    final s = widget.appState;
+    final bool isAdminAcc = u.role == 'admin';
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: SwissColors.adminPanel,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: SwissColors.adminHairline),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SwissSplitHeader(
+            title: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 40,
+                  height: 40,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: SwissColors.adminElevated,
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(color: SwissColors.adminControlBorder),
                   ),
+                  child: Text(
+                    u.initials,
+                    style: SwissTheme.mono(
+                      size: 12,
+                      weight: FontWeight.w700,
+                      color: SwissColors.adminTextIndigo,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Flexible(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        u.nama,
+                        style: SwissTheme.display(
+                          size: 14.5,
+                          color: SwissColors.adminTextHigh,
+                        ),
+                      ),
+                      Text(
+                        '@${u.username} • NIM: ${u.nim} • ${u.role.toUpperCase()}',
+                        style: SwissTheme.mono(
+                          size: 10.5,
+                          color: SwissColors.adminTextLow,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            trailing: _statusBadge(u.statusVerifikasi),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            '${u.jurusan} • WhatsApp: ${u.whatsapp}',
+            style: SwissTheme.sans(size: 12, color: SwissColors.adminTextLow),
+          ),
+          if (u.statusVerifikasi == 'rejected' &&
+              u.catatanPenolakan != null &&
+              u.catatanPenolakan!.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: const Color(0x26E11D48),
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: Text(
+                'Alasan Penolakan KTM: ${u.catatanPenolakan}',
+                style: SwissTheme.sans(
+                  size: 11.5,
+                  color: SwissColors.adminTextHigh,
                 ),
               ),
             ),
-          )
-        else
-          Column(
-            children: users.map((u) {
-              final bool isAdminAcc = u.role == 'admin';
-              return Container(
-                margin: const EdgeInsets.only(bottom: 12),
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: SwissColors.adminPanel,
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: SwissColors.adminHairline),
+          ],
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              OutlinedButton.icon(
+                onPressed: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) =>
+                          AdminKtmInspectionPage(appState: s, user: u),
+                    ),
+                  );
+                },
+                icon: const Icon(Icons.badge_outlined, size: 17),
+                label: const Text('Inspeksi KTM'),
+              ),
+              if (u.statusVerifikasi != 'approved')
+                ElevatedButton.icon(
+                  onPressed: () => s.approveUserKtm(u.id),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: SwissColors.verifiedEmerald,
+                  ),
+                  icon: const Icon(Icons.verified_outlined, size: 17),
+                  label: const Text('Setujui KTM'),
                 ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Expanded(
-                          child: Text(
-                            u.nama,
-                            style: SwissTheme.display(
-                              size: 14,
-                              color: SwissColors.adminTextHigh,
-                            ),
-                          ),
-                        ),
-                        _statusBadge(u.statusVerifikasi),
-                      ],
+              OutlinedButton.icon(
+                onPressed: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) =>
+                          AdminUserFormPage(appState: s, existingUser: u),
                     ),
-                    const SizedBox(height: 4),
-                    Text(
-                      'NIM: ${u.nim} • @${u.username}',
-                      style: SwissTheme.mono(size: 10, color: SwissColors.adminTextLow),
-                    ),
-                    Text(
-                      u.jurusan,
-                      style: SwissTheme.sans(size: 11, color: SwissColors.adminTextLow),
-                    ),
-                    const SizedBox(height: 10),
-                    Wrap(
-                      spacing: 6,
-                      runSpacing: 6,
-                      children: [
-                        InkWell(
-                          onTap: () => _openKtmInspectionModal(u),
-                          child: _actionChip('INSPEKSI KTM',
-                              bg: SwissColors.adminElevated,
-                              fg: SwissColors.linearLavender),
-                        ),
-                        if (u.statusVerifikasi != 'approved')
-                          InkWell(
-                            onTap: () => s.approveUserKtm(u.id),
-                            child: _actionChip('APPROVE',
-                                bg: SwissColors.verifiedEmerald,
-                                fg: SwissColors.white),
-                          ),
-                        InkWell(
-                          onTap: () => _openEditUserDialog(u),
-                          child: _actionChip('EDIT',
-                              bg: SwissColors.adminElevated,
-                              fg: SwissColors.adminTextHigh),
-                        ),
-                        InkWell(
-                          onTap: () => _openResetPassDialog(u),
-                          child: _actionChip('KEY',
-                              bg: SwissColors.adminElevated,
-                              fg: SwissColors.adminTextLow),
-                        ),
-                        if (!isAdminAcc)
-                          InkWell(
-                            onTap: () => s.adminDeleteUser(u.id),
-                            child: _actionChip('DEL',
-                                bg: SwissColors.adminElevated,
-                                fg: SwissColors.dangerRose),
-                          ),
-                      ],
-                    ),
-                  ],
+                  );
+                },
+                icon: const Icon(Icons.manage_accounts_outlined, size: 17),
+                label: const Text('Edit & Sandi'),
+              ),
+              if (!isAdminAcc)
+                OutlinedButton.icon(
+                  onPressed: () => _confirmDeleteUser(u),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: SwissColors.adminTextRose,
+                    side: const BorderSide(color: SwissColors.adminTextRose),
+                  ),
+                  icon: const Icon(Icons.delete_outline, size: 17),
+                  label: const Text('Hapus'),
                 ),
-              );
-            }).toList(),
+            ],
           ),
-      ],
+        ],
+      ),
     );
   }
 }
 
 /// ============================================================================
-/// TAB 4: ZONA TITIK TEMU COD RESMI (admin/cod_spots.php) - LINEAR DARK MODE
+/// TAB 5: ZONA TITIK TEMU COD RESMI KAMPUS
 /// ============================================================================
 class _AdminCodSpotsView extends StatefulWidget {
   final CampusTradeState appState;
@@ -2997,160 +2726,55 @@ class _AdminCodSpotsView extends StatefulWidget {
 }
 
 class _AdminCodSpotsViewState extends State<_AdminCodSpotsView> {
-  void _openSpotDialog({CodSpotModel? existing}) {
-    final nameCtrl = TextEditingController(text: existing?.namaTitik ?? '');
-    final latCtrl = TextEditingController(
-        text: (existing?.latitude ?? -0.9570).toString());
-    final lngCtrl = TextEditingController(
-        text: (existing?.longitude ?? 100.3975).toString());
-    final descCtrl = TextEditingController(text: existing?.deskripsi ?? '');
-    String kategori = existing?.kategori ?? 'dalam_kampus';
-    String status = existing?.status ?? 'aktif';
+  late final TextEditingController _searchCtrl;
 
-    showDialog(
+  @override
+  void initState() {
+    super.initState();
+    _searchCtrl =
+        TextEditingController(text: widget.appState.adminCodSpotSearch);
+  }
+
+  @override
+  void dispose() {
+    _searchCtrl.dispose();
+    super.dispose();
+  }
+
+  Future<void> _confirmDeleteSpot(CodSpotModel spot) async {
+    final bool? ok = await showDialog<bool>(
       context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setDialogState) => AlertDialog(
+      builder: (ctx) => Theme(
+        data: SwissTheme.darkAdminTheme,
+        child: AlertDialog(
           backgroundColor: SwissColors.adminPanel,
-          shape:
-              RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-                side: const BorderSide(color: SwissColors.adminHairline),
-              ),
           title: Text(
-            existing == null ? 'Tambah Titik COD Baru' : 'Edit Titik Temu COD',
-            style: SwissTheme.display(
-              size: 16,
-              color: SwissColors.adminTextHigh,
-            ),
+            'Hapus Titik COD?',
+            style: SwissTheme.display(size: 16, color: SwissColors.adminTextHigh),
           ),
-          content: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 420),
-            child: SingleChildScrollView(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  _dialogFieldDark('Nama Titik COD *', nameCtrl),
-                  const SizedBox(height: 10),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: DropdownButtonFormField<String>(
-                          initialValue: kategori,
-                          dropdownColor: SwissColors.adminPanel,
-                          style: SwissTheme.sans(size: 12, color: SwissColors.adminTextHigh),
-                          decoration: InputDecoration(
-                            labelText: 'Kategori Zona',
-                            labelStyle: SwissTheme.mono(size: 10, color: SwissColors.adminTextLow),
-                            isDense: true,
-                            fillColor: SwissColors.adminElevated,
-                            filled: true,
-                            border: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(8),
-                              borderSide: const BorderSide(color: SwissColors.adminHairline),
-                            ),
-                          ),
-                          items: const [
-                            DropdownMenuItem(
-                                value: 'dalam_kampus',
-                                child: Text('Dalam Kampus')),
-                            DropdownMenuItem(
-                                value: 'luar_kampus',
-                                child: Text('Luar Gerbang')),
-                            DropdownMenuItem(
-                                value: 'publik_terpantau',
-                                child: Text('Publik 24 Jam')),
-                          ],
-                          onChanged: (v) {
-                            if (v != null) setDialogState(() => kategori = v);
-                          },
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: DropdownButtonFormField<String>(
-                          initialValue: status,
-                          dropdownColor: SwissColors.adminPanel,
-                          style: SwissTheme.sans(size: 12, color: SwissColors.adminTextHigh),
-                          decoration: InputDecoration(
-                            labelText: 'Status',
-                            labelStyle: SwissTheme.mono(size: 10, color: SwissColors.adminTextLow),
-                            isDense: true,
-                            fillColor: SwissColors.adminElevated,
-                            filled: true,
-                            border: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(8),
-                              borderSide: const BorderSide(color: SwissColors.adminHairline),
-                            ),
-                          ),
-                          items: const [
-                            DropdownMenuItem(
-                                value: 'aktif', child: Text('Aktif')),
-                            DropdownMenuItem(
-                                value: 'nonaktif', child: Text('Nonaktif')),
-                          ],
-                          onChanged: (v) {
-                            if (v != null) setDialogState(() => status = v);
-                          },
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 10),
-                  Row(
-                    children: [
-                      Expanded(child: _dialogFieldDark('Latitude *', latCtrl)),
-                      const SizedBox(width: 10),
-                      Expanded(child: _dialogFieldDark('Longitude *', lngCtrl)),
-                    ],
-                  ),
-                  const SizedBox(height: 10),
-                  _dialogFieldDark('Deskripsi & Patokan *', descCtrl, maxLines: 2),
-                ],
-              ),
-            ),
+          content: Text(
+            'Titik "${spot.namaTitik}" akan dihapus dari daftar pilihan serah terima.',
+            style: SwissTheme.sans(size: 12.5, color: SwissColors.adminTextLow),
           ),
           actions: [
             TextButton(
-                onPressed: () => Navigator.pop(ctx),
-                child: Text('Batal', style: SwissTheme.sans(size: 12, color: SwissColors.adminTextLow))),
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('Batal'),
+            ),
             ElevatedButton(
-              onPressed: () {
-                final double lat = double.tryParse(latCtrl.text) ?? -0.9570;
-                final double lng = double.tryParse(lngCtrl.text) ?? 100.3975;
-                if (existing == null) {
-                  widget.appState.createCodSpot(
-                    namaTitik: nameCtrl.text,
-                    kategori: kategori,
-                    status: status,
-                    latitude: lat,
-                    longitude: lng,
-                    deskripsi: descCtrl.text,
-                  );
-                } else {
-                  widget.appState.updateCodSpot(
-                    id: existing.id,
-                    namaTitik: nameCtrl.text,
-                    kategori: kategori,
-                    status: status,
-                    latitude: lat,
-                    longitude: lng,
-                    deskripsi: descCtrl.text,
-                  );
-                }
-                Navigator.pop(ctx);
-              },
+              onPressed: () => Navigator.pop(ctx, true),
               style: ElevatedButton.styleFrom(
-                backgroundColor: SwissColors.linearLavender,
-                foregroundColor: SwissColors.white,
-                elevation: 0,
+                backgroundColor: SwissColors.dangerRose,
               ),
-              child: Text(existing == null ? 'Simpan Titik' : 'Perbarui'),
+              child: const Text('Ya, Hapus Titik'),
             ),
           ],
         ),
       ),
     );
+    if (ok == true && mounted) {
+      widget.appState.deleteCodSpot(spot.id);
+    }
   }
 
   @override
@@ -3161,49 +2785,43 @@ class _AdminCodSpotsViewState extends State<_AdminCodSpotsView> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Wrap(
-          alignment: WrapAlignment.spaceBetween,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          spacing: 12,
-          runSpacing: 12,
-          children: [
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('LOGISTIK KAMPUS',
-                    style: SwissTheme.mono(
-                        size: 10, color: SwissColors.linearLavender)),
-                Text('Konfigurasi Titik Temu COD Resmi',
-                    style: SwissTheme.display(
-                      size: 19,
-                      color: SwissColors.adminTextHigh,
-                    )),
-              ],
-            ),
-            ElevatedButton(
-              onPressed: () => _openSpotDialog(),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: SwissColors.linearLavender,
-                foregroundColor: SwissColors.white,
-                elevation: 0,
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(8)),
+        SwissSplitHeader(
+          title: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'LOGISTIK SERAH TERIMA KAMPUS',
+                style: SwissTheme.mono(
+                  size: 10,
+                  color: SwissColors.adminTextIndigo,
+                ),
               ),
-              child: Text('+ Tambah Titik COD',
-                  style: SwissTheme.sans(
-                      size: 12,
-                      weight: FontWeight.w600,
-                      color: SwissColors.white)),
-            ),
-          ],
+              Text(
+                'Konfigurasi Titik Temu COD Resmi',
+                style: SwissTheme.display(
+                  size: 18,
+                  color: SwissColors.adminTextHigh,
+                ),
+              ),
+            ],
+          ),
+          trailing: ElevatedButton.icon(
+            onPressed: () {
+              Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => AdminCodSpotFormPage(appState: s),
+                ),
+              );
+            },
+            icon: const Icon(Icons.add_location_alt_outlined, size: 17),
+            label: const Text('Tambah Titik COD'),
+          ),
         ),
         const SizedBox(height: 14),
 
-        // Policy Banner
+        // Interactive Radar Preview + Search
         Container(
-          padding: const EdgeInsets.all(14),
+          padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
             color: SwissColors.adminPanel,
             borderRadius: BorderRadius.circular(12),
@@ -3212,227 +2830,178 @@ class _AdminCodSpotsViewState extends State<_AdminCodSpotsView> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('PROTOKOL FLEKSIBILITAS ZONA COD',
-                  style: SwissTheme.mono(
-                      size: 10,
-                      weight: FontWeight.w700,
-                      color: SwissColors.linearLavender)),
-              const SizedBox(height: 4),
-              Text(
-                'Apabila rektorat atau satpam kampus membatasi transaksi di dalam gedung akademik (UCC / Fasilkom), klik status titik Dalam Kampus untuk menonaktifkannya dan aktifkan titik Perimeter Luar / Area Publik 24 Jam agar serah terima tetap aman.',
-                style: SwissTheme.sans(size: 11, color: SwissColors.adminTextLow),
+              GeospatialRadarMap(
+                codSpots: s.activeCodSpots,
+                products: s.filteredCatalogProducts,
+                selectedRadiusKm: '2',
+                height: 210,
+                onSelectProduct: (_) {},
+              ),
+              const SizedBox(height: 14),
+              TextField(
+                controller: _searchCtrl,
+                onChanged: (v) => setState(() => s.adminCodSpotSearch = v),
+                style: SwissTheme.sans(
+                  size: 12.5,
+                  color: SwissColors.adminTextHigh,
+                ),
+                decoration: InputDecoration(
+                  hintText: 'Cari nama titik COD, kategori zona, atau patokan...',
+                  prefixIcon: const Icon(
+                    Icons.search,
+                    size: 18,
+                    color: SwissColors.adminTextLow,
+                  ),
+                  suffixIcon: _searchCtrl.text.isNotEmpty
+                      ? IconButton(
+                          tooltip: 'Bersihkan pencarian',
+                          icon: const Icon(Icons.close, size: 17),
+                          onPressed: () {
+                            _searchCtrl.clear();
+                            setState(() => s.adminCodSpotSearch = '');
+                          },
+                        )
+                      : null,
+                ),
               ),
             ],
           ),
         ),
         const SizedBox(height: 16),
 
-        // Spots List
-        ...spots.map((spot) {
-          final bool isActive = spot.status == 'aktif';
-          return Container(
-            margin: const EdgeInsets.only(bottom: 10),
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: SwissColors.adminPanel,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(
-                color: isActive ? SwissColors.adminHairline : const Color(0xFF1E212E),
+        if (spots.isEmpty)
+          _buildDarkEmptyState(
+            icon: Icons.location_off_outlined,
+            title: 'Titik COD Tidak Ditemukan',
+            subtitle:
+                'Ubah kata kunci pencarian atau tambahkan titik COD resmi baru di area kampus.',
+            onReset: s.adminCodSpotSearch.isNotEmpty
+                ? () {
+                    _searchCtrl.clear();
+                    setState(() => s.adminCodSpotSearch = '');
+                  }
+                : null,
+          )
+        else
+          ...spots.map((spot) {
+            final bool isActive = spot.status == 'aktif';
+            return Container(
+              margin: const EdgeInsets.only(bottom: 12),
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: SwissColors.adminPanel,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: SwissColors.adminHairline),
               ),
-            ),
-            child: widget.width >= 640
-                ? Row(
-                    crossAxisAlignment: CrossAxisAlignment.center,
-                    children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Text(spot.namaTitik,
-                                    style: SwissTheme.display(
-                                      size: 14,
-                                      color: SwissColors.adminTextHigh,
-                                    )),
-                                const SizedBox(width: 8),
-                                Container(
-                                  padding: const EdgeInsets.symmetric(
-                                      horizontal: 6, vertical: 2),
-                                  decoration: BoxDecoration(
-                                    color: SwissColors.adminElevated,
-                                    borderRadius: BorderRadius.circular(4),
-                                    border: Border.all(
-                                        color: SwissColors.adminHairline),
-                                  ),
-                                  child: Text(spot.categoryTag,
-                                      style: SwissTheme.mono(
-                                          size: 9,
-                                          color: SwissColors.linearLavender)),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 4),
-                            Text(spot.deskripsi,
-                                style: SwissTheme.sans(
-                                    size: 12, color: SwissColors.adminTextLow)),
-                            const SizedBox(height: 4),
-                            Text(
-                              'GPS: ${spot.latitude.toStringAsFixed(4)}, ${spot.longitude.toStringAsFixed(4)}',
-                              style: SwissTheme.mono(
-                                  size: 10, color: SwissColors.adminTextLow),
-                            ),
-                          ],
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  SwissSplitHeader(
+                    title: Text(
+                      spot.namaTitik,
+                      style: SwissTheme.display(
+                        size: 14.5,
+                        color: SwissColors.adminTextHigh,
+                      ),
+                    ),
+                    trailing: Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 8, vertical: 3),
+                      decoration: BoxDecoration(
+                        color: SwissColors.adminElevated,
+                        borderRadius: BorderRadius.circular(4),
+                        border: Border.all(color: SwissColors.adminHairline),
+                      ),
+                      child: Text(
+                        spot.categoryTag,
+                        style: SwissTheme.mono(
+                          size: 9.5,
+                          weight: FontWeight.w700,
+                          color: SwissColors.adminTextIndigo,
                         ),
                       ),
-                      const SizedBox(width: 14),
-                      Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          InkWell(
-                            onTap: () => s.toggleCodSpotStatus(spot.id),
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: 10, vertical: 5),
-                              decoration: BoxDecoration(
-                                color: isActive
-                                    ? const Color(0x1F059669)
-                                    : SwissColors.adminElevated,
-                                borderRadius: BorderRadius.circular(6),
-                                border: Border.all(
-                                  color: isActive
-                                      ? const Color(0x33059669)
-                                      : SwissColors.adminHairline,
-                                ),
-                              ),
-                              child: Text(
-                                '● ${spot.status.toUpperCase()}',
-                                style: SwissTheme.mono(
-                                  size: 10,
-                                  weight: FontWeight.w700,
-                                  color: isActive
-                                      ? SwissColors.verifiedEmerald
-                                      : SwissColors.adminTextLow,
-                                ),
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          InkWell(
-                            onTap: () => _openSpotDialog(existing: spot),
-                            child: _actionChip('EDIT',
-                                bg: SwissColors.adminElevated,
-                                fg: SwissColors.adminTextHigh),
-                          ),
-                          const SizedBox(width: 8),
-                          InkWell(
-                            onTap: () => s.deleteCodSpot(spot.id),
-                            child: _actionChip('DEL',
-                                bg: SwissColors.adminElevated,
-                                fg: SwissColors.dangerRose),
-                          ),
-                        ],
-                      ),
-                    ],
-                  )
-                : Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    spot.deskripsi,
+                    style: SwissTheme.sans(
+                      size: 12,
+                      color: SwissColors.adminTextLow,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    'Koordinat GPS: ${spot.latitude.toStringAsFixed(4)}, ${spot.longitude.toStringAsFixed(4)}',
+                    style: SwissTheme.mono(
+                      size: 10.5,
+                      color: SwissColors.adminTextLow,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
                     children: [
-                      Row(
-                        children: [
-                          Expanded(
-                            child: Text(spot.namaTitik,
-                                style: SwissTheme.display(
-                                  size: 14,
-                                  color: SwissColors.adminTextHigh,
-                                )),
+                      OutlinedButton.icon(
+                        onPressed: () => s.toggleCodSpotStatus(spot.id),
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: isActive
+                              ? SwissColors.adminTextEmerald
+                              : SwissColors.adminTextAmber,
+                          side: BorderSide(
+                            color: isActive
+                                ? SwissColors.adminTextEmerald
+                                : SwissColors.adminTextAmber,
                           ),
-                          const SizedBox(width: 8),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 6, vertical: 2),
-                            decoration: BoxDecoration(
-                              color: SwissColors.adminElevated,
-                              borderRadius: BorderRadius.circular(4),
-                              border: Border.all(
-                                  color: SwissColors.adminHairline),
-                            ),
-                            child: Text(spot.categoryTag,
-                                style: SwissTheme.mono(
-                                    size: 9,
-                                    color: SwissColors.linearLavender)),
-                          ),
-                        ],
+                        ),
+                        icon: Icon(
+                          isActive
+                              ? Icons.toggle_on_outlined
+                              : Icons.toggle_off_outlined,
+                          size: 19,
+                        ),
+                        label: Text(
+                            isActive ? 'Status: AKTIF' : 'Status: NONAKTIF'),
                       ),
-                      const SizedBox(height: 4),
-                      Text(spot.deskripsi,
-                          style: SwissTheme.sans(
-                              size: 12, color: SwissColors.adminTextLow)),
-                      const SizedBox(height: 4),
-                      Text(
-                        'GPS: ${spot.latitude.toStringAsFixed(4)}, ${spot.longitude.toStringAsFixed(4)}',
-                        style: SwissTheme.mono(
-                            size: 10, color: SwissColors.adminTextLow),
-                      ),
-                      const SizedBox(height: 12),
-                      Row(
-                        children: [
-                          InkWell(
-                            onTap: () => s.toggleCodSpotStatus(spot.id),
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: 10, vertical: 5),
-                              decoration: BoxDecoration(
-                                color: isActive
-                                    ? const Color(0x1F059669)
-                                    : SwissColors.adminElevated,
-                                borderRadius: BorderRadius.circular(6),
-                                border: Border.all(
-                                  color: isActive
-                                      ? const Color(0x33059669)
-                                      : SwissColors.adminHairline,
-                                ),
-                              ),
-                              child: Text(
-                                '● ${spot.status.toUpperCase()}',
-                                style: SwissTheme.mono(
-                                  size: 10,
-                                  weight: FontWeight.w700,
-                                  color: isActive
-                                      ? SwissColors.verifiedEmerald
-                                      : SwissColors.adminTextLow,
-                                ),
+                      OutlinedButton.icon(
+                        onPressed: () {
+                          Navigator.of(context).push(
+                            MaterialPageRoute(
+                              builder: (_) => AdminCodSpotFormPage(
+                                appState: s,
+                                existingSpot: spot,
                               ),
                             ),
-                          ),
-                          const Spacer(),
-                          InkWell(
-                            onTap: () => _openSpotDialog(existing: spot),
-                            child: _actionChip('EDIT',
-                                bg: SwissColors.adminElevated,
-                                fg: SwissColors.adminTextHigh),
-                          ),
-                          const SizedBox(width: 8),
-                          InkWell(
-                            onTap: () => s.deleteCodSpot(spot.id),
-                            child: _actionChip('DEL',
-                                bg: SwissColors.adminElevated,
-                                fg: SwissColors.dangerRose),
-                          ),
-                        ],
+                          );
+                        },
+                        icon: const Icon(Icons.edit_location_alt_outlined,
+                            size: 17),
+                        label: const Text('Edit Titik & Peta'),
+                      ),
+                      OutlinedButton.icon(
+                        onPressed: () => _confirmDeleteSpot(spot),
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: SwissColors.adminTextRose,
+                          side: const BorderSide(
+                              color: SwissColors.adminTextRose),
+                        ),
+                        icon: const Icon(Icons.delete_outline, size: 17),
+                        label: const Text('Hapus'),
                       ),
                     ],
                   ),
-          );
-        }),
+                ],
+              ),
+            );
+          }),
       ],
     );
   }
 }
 
 /// ============================================================================
-/// TAB 5: PENGATURAN PLATFORM, TARIF FEE ADMIN & ONGKIR (admin/settings.php)
+/// TAB 6: TARIF FEE REKBER, ONGKIR KURIR, & REKENING BERSAMA (TERHUBUNG KE CHECKOUT)
 /// ============================================================================
 class _AdminSettingsView extends StatefulWidget {
   final CampusTradeState appState;
@@ -3450,6 +3019,10 @@ class _AdminSettingsViewState extends State<_AdminSettingsView> {
   late final TextEditingController _feeBesarCtrl;
   late final TextEditingController _ongkirDasarCtrl;
   late final TextEditingController _ongkirKmCtrl;
+  late final TextEditingController _handlingBeratCtrl;
+  late final TextEditingController _namaBankCtrl;
+  late final TextEditingController _nomorRekCtrl;
+  late final TextEditingController _atasNamaRekCtrl;
   late final TextEditingController _noWaCtrl;
   late final TextEditingController _bannerCtrl;
 
@@ -3464,12 +3037,21 @@ class _AdminSettingsViewState extends State<_AdminSettingsView> {
     _feeBesarCtrl =
         TextEditingController(text: p['fee_verifikasi_besar'] ?? '10000');
     _ongkirDasarCtrl =
-        TextEditingController(text: p['ongkir_dasar'] ?? p['ongkir_dasar_kurir'] ?? '10000');
+        TextEditingController(text: p['ongkir_dasar'] ?? '10000');
     _ongkirKmCtrl = TextEditingController(text: p['ongkir_per_km'] ?? '2500');
+    _handlingBeratCtrl =
+        TextEditingController(text: p['biaya_handling_berat'] ?? '10000');
+    _namaBankCtrl =
+        TextEditingController(text: p['nama_bank'] ?? 'Bank Nagari / BSI');
+    _nomorRekCtrl = TextEditingController(
+        text: p['nomor_rekening'] ?? '2100.0210.88888-9');
+    _atasNamaRekCtrl = TextEditingController(
+        text: p['atas_nama_rekening'] ?? 'Rekber CampusTrade UPI YPTK');
     _noWaCtrl = TextEditingController(text: p['no_wa_admin'] ?? '6281234567899');
     _bannerCtrl = TextEditingController(
-        text: p['banner_pengumuman'] ??
-            'Platform Bursa Inventaris & Perabotan Kos Mahasiswa CampusTrade (Penghubung Mahasiswa Kampus Target).');
+      text: p['banner_pengumuman'] ??
+          'CampusTrade: Bursa inventaris kos mahasiswa terverifikasi di area Kampus UPI YPTK Padang.',
+    );
   }
 
   @override
@@ -3479,6 +3061,10 @@ class _AdminSettingsViewState extends State<_AdminSettingsView> {
     _feeBesarCtrl.dispose();
     _ongkirDasarCtrl.dispose();
     _ongkirKmCtrl.dispose();
+    _handlingBeratCtrl.dispose();
+    _namaBankCtrl.dispose();
+    _nomorRekCtrl.dispose();
+    _atasNamaRekCtrl.dispose();
     _noWaCtrl.dispose();
     _bannerCtrl.dispose();
     super.dispose();
@@ -3490,14 +3076,18 @@ class _AdminSettingsViewState extends State<_AdminSettingsView> {
       'fee_verifikasi_kecil': _feeKecilCtrl.text.trim(),
       'fee_verifikasi_besar': _feeBesarCtrl.text.trim(),
       'ongkir_dasar': _ongkirDasarCtrl.text.trim(),
-      'ongkir_dasar_kurir': _ongkirDasarCtrl.text.trim(),
       'ongkir_per_km': _ongkirKmCtrl.text.trim(),
+      'biaya_handling_berat': _handlingBeratCtrl.text.trim(),
+      'nama_bank': _namaBankCtrl.text.trim(),
+      'nomor_rekening': _nomorRekCtrl.text.trim(),
+      'atas_nama_rekening': _atasNamaRekCtrl.text.trim(),
       'no_wa_admin': _noWaCtrl.text.trim(),
       'banner_pengumuman': _bannerCtrl.text.trim(),
     });
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
-        content: Text('Konfigurasi tarif fee, ongkir & parameter berhasil diperbarui.'),
+        content: Text(
+            'Parameter tarif, ongkir, dan rekening Rekber berhasil diperbarui untuk seluruh Checkout.'),
       ),
     );
   }
@@ -3509,67 +3099,54 @@ class _AdminSettingsViewState extends State<_AdminSettingsView> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Wrap(
-          alignment: WrapAlignment.spaceBetween,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          spacing: 12,
-          runSpacing: 12,
-          children: [
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('PARAMETER EKOSISTEM',
-                    style: SwissTheme.mono(
-                        size: 10, color: SwissColors.linearLavender)),
-                Text('Tarif Fee Rekber, Ongkir & Banner',
-                    style: SwissTheme.display(
-                      size: 19,
-                      color: SwissColors.adminTextHigh,
-                    )),
-              ],
-            ),
-            ElevatedButton(
-              onPressed: _saveSettings,
-              style: ElevatedButton.styleFrom(
-                backgroundColor: SwissColors.linearLavender,
-                foregroundColor: SwissColors.white,
-                elevation: 0,
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
-                shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(8)),
+        SwissSplitHeader(
+          title: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'PARAMETER TRANSAKSI CHECKOUT & REKBER',
+                style: SwissTheme.mono(
+                  size: 10,
+                  color: SwissColors.adminTextIndigo,
+                ),
               ),
-              child: Text('Simpan Parameter',
-                  style: SwissTheme.sans(
-                      size: 12,
-                      weight: FontWeight.w600,
-                      color: SwissColors.white)),
-            ),
-          ],
+              Text(
+                'Tarif Fee Rekber, Kurir Kos & Rekening Bersama',
+                style: SwissTheme.display(
+                  size: 18,
+                  color: SwissColors.adminTextHigh,
+                ),
+              ),
+            ],
+          ),
+          trailing: ElevatedButton.icon(
+            onPressed: _saveSettings,
+            icon: const Icon(Icons.save_outlined, size: 17),
+            label: const Text('Simpan Semua Parameter'),
+          ),
         ),
-        const SizedBox(height: 20),
-
+        const SizedBox(height: 18),
         isWide
             ? Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Expanded(child: _buildFeeConfigCard()),
-                  const SizedBox(width: 20),
-                  Expanded(child: _buildCourierAndGeneralCard()),
+                  Expanded(child: _buildFeeAndCourierCard()),
+                  const SizedBox(width: 18),
+                  Expanded(child: _buildRekberBankAndContactCard()),
                 ],
               )
             : Column(
                 children: [
-                  _buildFeeConfigCard(),
+                  _buildFeeAndCourierCard(),
                   const SizedBox(height: 16),
-                  _buildCourierAndGeneralCard(),
+                  _buildRekberBankAndContactCard(),
                 ],
               ),
       ],
     );
   }
 
-  Widget _buildFeeConfigCard() {
+  Widget _buildFeeAndCourierCard() {
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
@@ -3580,60 +3157,57 @@ class _AdminSettingsViewState extends State<_AdminSettingsView> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                decoration: BoxDecoration(
-                  color: SwissColors.adminElevated,
-                  borderRadius: BorderRadius.circular(4),
-                ),
-                child: Text('ESCROW FEE',
-                    style: SwissTheme.mono(
-                        size: 9,
-                        weight: FontWeight.w700,
-                        color: SwissColors.linearLavender)),
-              ),
-              const SizedBox(width: 8),
-              Text('Tarif Jasa Verifikasi Fisik & Rekber',
-                  style: SwissTheme.display(
-                    size: 14,
-                    color: SwissColors.adminTextHigh,
-                  )),
-            ],
+          Text(
+            '1. TARIF VERIFIKASI QC & FORMULA KURIR KOS',
+            style: SwissTheme.mono(
+              size: 10,
+              weight: FontWeight.w700,
+              color: SwissColors.adminTextIndigo,
+            ),
           ),
           const SizedBox(height: 14),
-          _dialogFieldDark(
-              'Fee Standar (Elektronik / Umum) (Rp) *', _feeStandarCtrl,
-              isNumber: true),
+          _settingField(
+            'Fee Kecil (Buku, Modul, Barang < Rp 50.000) *',
+            _feeKecilCtrl,
+            isNumber: true,
+          ),
           const SizedBox(height: 12),
-          _dialogFieldDark(
-              'Fee Kecil (Buku, Modul, Aksesoris) (Rp) *', _feeKecilCtrl,
-              isNumber: true),
+          _settingField(
+            'Fee Standar (Elektronik & Peralatan Kos) *',
+            _feeStandarCtrl,
+            isNumber: true,
+          ),
           const SizedBox(height: 12),
-          _dialogFieldDark(
-              'Fee Besar (Perabotan, Kasur, Lemari) (Rp) *', _feeBesarCtrl,
-              isNumber: true),
-          const SizedBox(height: 14),
-          Container(
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: SwissColors.adminElevated,
-              borderRadius: BorderRadius.circular(8),
-              border: Border.all(color: SwissColors.adminHairline),
+          _settingField(
+            'Fee Besar (Perabotan, Gadget, Barang > Rp 250.000) *',
+            _feeBesarCtrl,
+            isNumber: true,
+          ),
+          const Divider(height: 24, color: SwissColors.adminHairline),
+          SwissFormRow(
+            first: _settingField(
+              'Ongkir Dasar Kurir (Rp) *',
+              _ongkirDasarCtrl,
+              isNumber: true,
             ),
-            child: Text(
-              'Fee ini otomatis dipotong dari dana transaksi saat pembeli membayar via Rekber Admin, menjadi pendapatan resmi pengelola platform CampusTrade.',
-              style: SwissTheme.sans(size: 11, color: SwissColors.adminTextLow),
+            second: _settingField(
+              'Tarif Jarak per KM (Rp) *',
+              _ongkirKmCtrl,
+              isNumber: true,
             ),
+          ),
+          const SizedBox(height: 12),
+          _settingField(
+            'Tambahan Angkut Perabotan Berat / Kasur (Rp) *',
+            _handlingBeratCtrl,
+            isNumber: true,
           ),
         ],
       ),
     );
   }
 
-  Widget _buildCourierAndGeneralCard() {
+  Widget _buildRekberBankAndContactCard() {
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
@@ -3644,83 +3218,90 @@ class _AdminSettingsViewState extends State<_AdminSettingsView> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                decoration: BoxDecoration(
-                  color: SwissColors.adminElevated,
-                  borderRadius: BorderRadius.circular(4),
-                ),
-                child: Text('LOGISTIK & UMUM',
-                    style: SwissTheme.mono(
-                        size: 9,
-                        weight: FontWeight.w700,
-                        color: SwissColors.verifiedEmerald)),
-              ),
-              const SizedBox(width: 8),
-              Text('Tarif Kurir & Gateway Admin',
-                  style: SwissTheme.display(
-                    size: 14,
-                    color: SwissColors.adminTextHigh,
-                  )),
-            ],
+          Text(
+            '2. REKENING PEMBAYARAN REKBER & KONTAK ADMIN',
+            style: SwissTheme.mono(
+              size: 10,
+              weight: FontWeight.w700,
+              color: SwissColors.adminTextEmerald,
+            ),
           ),
           const SizedBox(height: 14),
-          Row(
-            children: [
-              Expanded(
-                child: _dialogFieldDark(
-                    'Ongkir Dasar Kurir (Rp) *', _ongkirDasarCtrl,
-                    isNumber: true),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: _dialogFieldDark('Tarif per KM (Rp) *', _ongkirKmCtrl,
-                    isNumber: true),
-              ),
-            ],
-          ),
+          _settingField('Nama Bank Rekber (Ditampilkan di Checkout) *', _namaBankCtrl),
           const SizedBox(height: 12),
-          _dialogFieldDark('WhatsApp Gateway Admin (Contoh: 62812...) *', _noWaCtrl),
+          _settingField('Nomor Rekening Rekber Resmi *', _nomorRekCtrl),
           const SizedBox(height: 12),
-          _dialogFieldDark('Teks Banner Pengumuman Beranda *', _bannerCtrl,
+          _settingField('Atas Nama Pemilik Rekening Rekber *', _atasNamaRekCtrl),
+          const SizedBox(height: 12),
+          _settingField('Nomor WhatsApp Admin Rekber (Format 628...) *', _noWaCtrl),
+          const SizedBox(height: 12),
+          _settingField('Teks Pengumuman Operasional *', _bannerCtrl,
               maxLines: 2),
         ],
       ),
     );
   }
+
+  Widget _settingField(
+    String label,
+    TextEditingController ctrl, {
+    bool isNumber = false,
+    int maxLines = 1,
+  }) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: SwissTheme.sans(
+            size: 12,
+            weight: FontWeight.w600,
+            color: SwissColors.adminTextHigh,
+          ),
+        ),
+        const SizedBox(height: 6),
+        TextField(
+          controller: ctrl,
+          maxLines: maxLines,
+          keyboardType: isNumber ? TextInputType.number : TextInputType.text,
+          style: SwissTheme.sans(size: 12.5, color: SwissColors.adminTextHigh),
+        ),
+      ],
+    );
+  }
 }
 
 /// ============================================================================
-/// REUSABLE HELPER WIDGETS & PAINTERS (LINEAR DARK MODE)
+/// SHARED DARK CONSOLE CONTROLS, EMPTY STATES, & CHART PAINTERS
 /// ============================================================================
 
-Widget _statusPill({
+Widget _filterTabButton({
   required String label,
   required bool active,
   required VoidCallback onTap,
-  Color activeColor = SwissColors.linearLavender,
 }) {
   return InkWell(
     onTap: onTap,
-    borderRadius: BorderRadius.circular(999),
+    borderRadius: BorderRadius.circular(8),
     child: Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      constraints: const BoxConstraints(minHeight: 44),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      alignment: Alignment.center,
       decoration: BoxDecoration(
-        color: active ? activeColor.withValues(alpha: 0.18) : SwissColors.adminElevated,
-        borderRadius: BorderRadius.circular(999),
+        color: active ? SwissColors.adminPrimaryBtn : SwissColors.adminElevated,
+        borderRadius: BorderRadius.circular(8),
         border: Border.all(
-          color: active ? activeColor : SwissColors.adminHairline,
+          color: active
+              ? SwissColors.adminTextIndigo
+              : SwissColors.adminControlBorder,
         ),
       ),
       child: Text(
         label,
-        style: SwissTheme.mono(
-          size: 10,
-          weight: active ? FontWeight.w700 : FontWeight.w500,
-          color: active ? activeColor : SwissColors.adminTextLow,
+        style: SwissTheme.sans(
+          size: 11.5,
+          weight: FontWeight.w700,
+          color: SwissColors.white,
         ),
       ),
     ),
@@ -3729,77 +3310,105 @@ Widget _statusPill({
 
 Widget _statusBadge(String status) {
   final Color bg = status == 'approved'
-      ? const Color(0x1F059669)
+      ? const Color(0x1F10B981)
       : status == 'pending'
           ? const Color(0x26D97706)
           : const Color(0x26E11D48);
   final Color fg = status == 'approved'
-      ? SwissColors.verifiedEmerald
+      ? SwissColors.adminTextEmerald
       : status == 'pending'
-          ? const Color(0xFFFBBF24)
-          : SwissColors.dangerRose;
+          ? SwissColors.adminTextAmber
+          : SwissColors.adminTextRose;
   return Container(
-    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
     decoration: BoxDecoration(
       color: bg,
       borderRadius: BorderRadius.circular(4),
-      border: Border.all(color: fg.withValues(alpha: 0.3)),
+      border: Border.all(color: fg.withValues(alpha: 0.4)),
     ),
     child: Text(
       status.toUpperCase(),
-      style: SwissTheme.mono(size: 9, weight: FontWeight.w700, color: fg),
+      style: SwissTheme.mono(size: 9.5, weight: FontWeight.w700, color: fg),
     ),
   );
 }
 
-Widget _actionChip(String label, {Color? bg, Color? fg}) {
+Widget _orderStatusBadge(OrderModel order) {
+  Color bg;
+  Color fg;
+  switch (order.status) {
+    case 'menunggu_pembayaran':
+    case 'diajukan':
+      bg = const Color(0x26D97706);
+      fg = SwissColors.adminTextAmber;
+      break;
+    case 'verifikasi_admin':
+      bg = const Color(0x266366F1);
+      fg = SwissColors.adminTextIndigo;
+      break;
+    case 'dijadwalkan':
+    case 'selesai':
+      bg = const Color(0x1F10B981);
+      fg = SwissColors.adminTextEmerald;
+      break;
+    case 'dibatalkan':
+    default:
+      bg = const Color(0x26E11D48);
+      fg = SwissColors.adminTextRose;
+      break;
+  }
   return Container(
-    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
     decoration: BoxDecoration(
-      color: bg ?? SwissColors.adminElevated,
-      borderRadius: BorderRadius.circular(5),
-      border: Border.all(color: SwissColors.adminHairline),
+      color: bg,
+      borderRadius: BorderRadius.circular(6),
+      border: Border.all(color: fg.withValues(alpha: 0.4)),
     ),
     child: Text(
-      label,
-      style: SwissTheme.mono(
-        size: 10,
-        weight: FontWeight.w700,
-        color: fg ?? SwissColors.adminTextHigh,
-      ),
+      order.statusLabel,
+      style: SwissTheme.mono(size: 10, weight: FontWeight.w700, color: fg),
     ),
   );
 }
 
-Widget _dialogFieldDark(
-  String label,
-  TextEditingController ctrl, {
-  bool isNumber = false,
-  int maxLines = 1,
+Widget _buildDarkEmptyState({
+  required IconData icon,
+  required String title,
+  required String subtitle,
+  VoidCallback? onReset,
 }) {
-  return TextField(
-    controller: ctrl,
-    maxLines: maxLines,
-    keyboardType: isNumber ? TextInputType.number : TextInputType.text,
-    style: SwissTheme.sans(size: 12, color: SwissColors.adminTextHigh),
-    decoration: InputDecoration(
-      labelText: label,
-      labelStyle: SwissTheme.mono(size: 10, color: SwissColors.adminTextLow),
-      isDense: true,
-      filled: true,
-      fillColor: SwissColors.adminElevated,
-      border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(8),
-        borderSide: const BorderSide(color: SwissColors.adminHairline),
-      ),
-      enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(8),
-        borderSide: const BorderSide(color: SwissColors.adminHairline),
-      ),
-      focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(8),
-        borderSide: const BorderSide(color: SwissColors.linearLavender),
-      ),
+  return Container(
+    width: double.infinity,
+    padding: const EdgeInsets.all(28),
+    decoration: BoxDecoration(
+      color: SwissColors.adminPanel,
+      borderRadius: BorderRadius.circular(12),
+      border: Border.all(color: SwissColors.adminHairline),
+    ),
+    child: Column(
+      children: [
+        Icon(icon, size: 36, color: SwissColors.adminTextLow),
+        const SizedBox(height: 12),
+        Text(
+          title,
+          textAlign: TextAlign.center,
+          style: SwissTheme.display(size: 15, color: SwissColors.adminTextHigh),
+        ),
+        const SizedBox(height: 6),
+        Text(
+          subtitle,
+          textAlign: TextAlign.center,
+          style: SwissTheme.sans(size: 12, color: SwissColors.adminTextLow),
+        ),
+        if (onReset != null) ...[
+          const SizedBox(height: 16),
+          OutlinedButton.icon(
+            onPressed: onReset,
+            icon: const Icon(Icons.refresh, size: 17),
+            label: const Text('Reset Filter'),
+          ),
+        ],
+      ],
     ),
   );
 }
@@ -3819,89 +3428,74 @@ class _WeeklyLineChartPainter extends CustomPainter {
 
     final double chartW = size.width - leftPad - rightPad;
     final double chartH = size.height - topPad - bottomPad;
+    if (chartW <= 0 || chartH <= 0) return;
 
     final int maxVal =
         series.map((e) => e.value).reduce((a, b) => a > b ? a : b);
-    final double maxY = (maxVal * 1.2).clamp(10.0, 9999.0);
+    final double safeMax = (maxVal <= 0 ? 5 : maxVal * 1.15).toDouble();
 
-    // Dark Grid lines
     final Paint gridPaint = Paint()
       ..color = SwissColors.adminHairline
       ..strokeWidth = 1;
+
     for (int i = 0; i <= 4; i++) {
       final double y = topPad + (chartH * (i / 4));
       canvas.drawLine(Offset(leftPad, y), Offset(size.width - rightPad, y),
           gridPaint);
+
+      final int tickVal = ((1 - (i / 4)) * safeMax).round();
+      final TextPainter tp = TextPainter(
+        text: TextSpan(
+          text: '$tickVal',
+          style: SwissTheme.mono(size: 9, color: SwissColors.adminTextLow),
+        ),
+        textDirection: TextDirection.ltr,
+      )..layout();
+      tp.paint(canvas, Offset(0, y - tp.height / 2));
     }
 
-    // Points
-    final List<Offset> points = [];
-    final double stepX = chartW / (series.length - 1);
+    final List<Offset> pts = [];
     for (int i = 0; i < series.length; i++) {
-      final double x = leftPad + (i * stepX);
-      final double normY = (series[i].value / maxY).clamp(0.0, 1.0);
-      final double y = topPad + chartH - (normY * chartH);
-      points.add(Offset(x, y));
+      final double x = series.length == 1
+          ? leftPad + chartW / 2
+          : leftPad + (chartW * (i / (series.length - 1)));
+      final double normY = (series[i].value / safeMax).clamp(0.0, 1.0);
+      final double y = topPad + chartH * (1 - normY);
+      pts.add(Offset(x, y));
+
+      final String shortLabel = series[i].key.split(' ').first;
+      final TextPainter labelTp = TextPainter(
+        text: TextSpan(
+          text: shortLabel,
+          style: SwissTheme.mono(size: 9, color: SwissColors.adminTextLow),
+        ),
+        textDirection: TextDirection.ltr,
+      )..layout();
+      labelTp.paint(
+        canvas,
+        Offset(x - labelTp.width / 2, size.height - bottomPad + 6),
+      );
     }
 
-    // Shaded Area Under Curve with Lavender
-    final Path areaPath = Path()..moveTo(points.first.dx, topPad + chartH);
-    for (final p in points) {
-      areaPath.lineTo(p.dx, p.dy);
+    final Path linePath = Path()..moveTo(pts.first.dx, pts.first.dy);
+    for (int i = 1; i < pts.length; i++) {
+      linePath.lineTo(pts[i].dx, pts[i].dy);
     }
-    areaPath.lineTo(points.last.dx, topPad + chartH);
-    areaPath.close();
 
-    final Paint areaPaint = Paint()
-      ..shader = const LinearGradient(
-        begin: Alignment.topCenter,
-        end: Alignment.bottomCenter,
-        colors: [Color(0x335E6AD2), Color(0x005E6AD2)],
-      ).createShader(Rect.fromLTWH(leftPad, topPad, chartW, chartH));
-    canvas.drawPath(areaPath, areaPaint);
-
-    // Line Path with Linear Lavender
-    final Path linePath = Path()..moveTo(points.first.dx, points.first.dy);
-    for (int i = 1; i < points.length; i++) {
-      linePath.lineTo(points[i].dx, points[i].dy);
-    }
-    final Paint linePaint = Paint()
-      ..color = SwissColors.linearLavender
+    final Paint strokePaint = Paint()
+      ..color = SwissColors.adminTextIndigo
       ..strokeWidth = 2.5
       ..style = PaintingStyle.stroke;
-    canvas.drawPath(linePath, linePaint);
+    canvas.drawPath(linePath, strokePaint);
 
-    // Data dots
-    final Paint dotPaint = Paint()..color = SwissColors.white;
-    final Paint dotBorder = Paint()
-      ..color = SwissColors.linearLavender
-      ..strokeWidth = 2
-      ..style = PaintingStyle.stroke;
-
-    for (final p in points) {
-      canvas.drawCircle(p, 3.5, dotPaint);
-      canvas.drawCircle(p, 3.5, dotBorder);
-    }
-
-    // Bottom X-Axis Labels
-    final TextPainter tp = TextPainter(textDirection: TextDirection.ltr);
-    for (int i = 0; i < series.length; i++) {
-      tp.text = TextSpan(
-        text: series[i].key,
-        style: const TextStyle(
-          color: SwissColors.adminTextLow,
-          fontSize: 9,
-          fontWeight: FontWeight.w600,
-        ),
-      );
-      tp.layout();
-      final double x = points[i].dx - (tp.width / 2);
-      tp.paint(canvas, Offset(x, size.height - bottomPad + 6));
+    final Paint dotFill = Paint()..color = SwissColors.adminTextIndigo;
+    for (final p in pts) {
+      canvas.drawCircle(p, 4, dotFill);
     }
   }
 
   @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => true;
+  bool shouldRepaint(covariant _WeeklyLineChartPainter oldDelegate) => true;
 }
 
 class _CategoryDonutPainter extends CustomPainter {
@@ -3916,21 +3510,23 @@ class _CategoryDonutPainter extends CustomPainter {
     if (total <= 0) return;
 
     final Offset center = Offset(size.width / 2, size.height / 2);
-    final double radius = math.min(size.width, size.height) * 0.42;
+    final double radius = math.min(size.width, size.height) * 0.40;
     final Rect rect = Rect.fromCircle(center: center, radius: radius);
+    const double gapAngle = 0.05;
 
     double startAngle = -math.pi / 2;
     for (int i = 0; i < values.length; i++) {
-      final double sweep = (values[i] / total) * 2 * math.pi;
+      final double fullSweep = (values[i] / total) * 2 * math.pi;
+      final double sweep =
+          values.length > 1 ? math.max(0.02, fullSweep - gapAngle) : fullSweep;
       final Paint segPaint = Paint()
         ..color = colors[i % colors.length]
         ..style = PaintingStyle.stroke
         ..strokeWidth = 22;
       canvas.drawArc(rect, startAngle, sweep, false, segPaint);
-      startAngle += sweep;
+      startAngle += fullSweep;
     }
 
-    // Inner Hole background
     final Paint innerHole = Paint()..color = SwissColors.adminPanel;
     canvas.drawCircle(center, radius - 12, innerHole);
   }
