@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../models/models.dart';
 import '../state/app_state.dart';
+import '../theme/swiss_motion.dart';
 import '../theme/swiss_theme.dart';
 import '../widgets/product_image_box.dart';
 import 'auth_screen.dart';
@@ -41,7 +42,7 @@ class _CartScreenState extends State<CartScreen> {
 
   Future<void> _openAuthScreen() async {
     await Navigator.of(context).push<bool>(
-      MaterialPageRoute(
+      SwissPageRoute(
         builder: (_) => AuthScreen(
           appState: widget.appState,
           redirectReason:
@@ -65,7 +66,7 @@ class _CartScreenState extends State<CartScreen> {
     }
 
     Navigator.of(context).push(
-      MaterialPageRoute(
+      SwissPageRoute(
         builder: (_) => CheckoutScreen(
           appState: widget.appState,
           items: selected,
@@ -317,59 +318,87 @@ class _CartScreenState extends State<CartScreen> {
                   style: SwissTheme.display(size: 13, weight: FontWeight.w700),
                 ),
               ),
-              if (cartItems.any((c) => c.isSelected))
-                TextButton.icon(
-                  onPressed: () {
-                    final ids = cartItems
-                        .where((c) => c.isSelected)
-                        .map((c) => c.productId)
-                        .toList();
-                    for (final id in ids) {
-                      widget.appState.removeFromCart(id);
-                    }
-                  },
-                  icon: const Icon(
-                    Icons.delete_outline,
-                    size: 16,
-                    color: SwissColors.dangerRose,
-                  ),
-                  label: Text(
-                    'Hapus Terpilih',
-                    style: SwissTheme.sans(
-                      size: 11,
-                      weight: FontWeight.w700,
-                      color: SwissColors.dangerRose,
-                    ),
-                  ),
-                ),
+              AnimatedSwitcher(
+                duration: SwissMotion.duration(context, SwissMotion.fast),
+                switchInCurve: SwissMotion.curveOut,
+                child: cartItems.any((c) => c.isSelected)
+                    ? TextButton.icon(
+                        key: const ValueKey<String>('remove_selected_btn'),
+                        onPressed: () {
+                          final ids = cartItems
+                              .where((c) => c.isSelected)
+                              .map((c) => c.productId)
+                              .toList();
+                          for (final id in ids) {
+                            widget.appState.removeFromCart(id);
+                          }
+                        },
+                        icon: const Icon(
+                          Icons.delete_outline,
+                          size: 16,
+                          color: SwissColors.dangerRose,
+                        ),
+                        label: Text(
+                          'Hapus Terpilih',
+                          style: SwissTheme.sans(
+                            size: 11,
+                            weight: FontWeight.w700,
+                            color: SwissColors.dangerRose,
+                          ),
+                        ),
+                      )
+                    : const SizedBox.shrink(
+                        key: ValueKey<String>('remove_selected_empty'),
+                      ),
+              ),
             ],
           ),
         ),
         const SizedBox(height: 12),
 
         // Individual Cart Cards
-        ...cartItems.map((item) {
+        ...cartItems.asMap().entries.map((entry) {
+          final int index = entry.key;
+          final CartItemModel item = entry.value;
           final ProductModel? product =
               widget.appState.findProductById(item.productId);
           if (product == null) return const SizedBox.shrink();
-          return _buildCartItemCard(item, product);
+          return SwissStaggeredItem(
+            key: ValueKey<int>(item.productId),
+            index: index,
+            child: _buildCartItemCard(item, product),
+          );
         }),
       ],
     );
   }
 
   Widget _buildCartItemCard(CartItemModel item, ProductModel p) {
-    return Container(
+    return AnimatedContainer(
+      duration: SwissMotion.duration(context, SwissMotion.fast),
+      curve: SwissMotion.curveOut,
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: SwissColors.canvasPure,
+        color: item.isSelected
+            ? SwissColors.canvasPure
+            : SwissColors.canvasPure.withValues(alpha: 0.92),
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
           color: item.isSelected
-              ? SwissColors.rauschCoral.withValues(alpha: 0.45)
+              ? SwissColors.rauschCoral.withValues(alpha: 0.55)
               : SwissColors.borderHairline,
+          width: item.isSelected ? 1.5 : 1.0,
         ),
+        boxShadow: item.isSelected
+            ? [
+                BoxShadow(
+                  color: SwissColors.rauschCoral.withValues(alpha: 0.05),
+                  blurRadius: 12,
+                  offset: const Offset(0, 4),
+                ),
+              ]
+            : const [],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -425,7 +454,7 @@ class _CartScreenState extends State<CartScreen> {
             borderRadius: BorderRadius.circular(10),
             onTap: () {
               Navigator.of(context).push(
-                MaterialPageRoute(
+                SwissPageRoute(
                   builder: (_) => ProductDetailScreen(
                     appState: widget.appState,
                     product: p,
@@ -591,8 +620,8 @@ class _CartScreenState extends State<CartScreen> {
                 'Estimasi Tagihan',
                 style: SwissTheme.display(size: 14, weight: FontWeight.w800),
               ),
-              Text(
-                SwissTheme.formatRupiah(estimasiTotal),
+              SwissAnimatedRupiah(
+                amount: estimasiTotal,
                 style: SwissTheme.display(
                   size: 17,
                   weight: FontWeight.w900,
@@ -602,12 +631,14 @@ class _CartScreenState extends State<CartScreen> {
             ],
           ),
           const SizedBox(height: 16),
-          ElevatedButton.icon(
-            onPressed: selected.isEmpty ? null : _proceedToCheckout,
-            icon: const Icon(Icons.lock_outline, size: 17),
-            label: Text('Lanjut ke Checkout (${selected.length})'),
-            style: ElevatedButton.styleFrom(
-              padding: const EdgeInsets.symmetric(vertical: 14),
+          SwissPressScale(
+            child: ElevatedButton.icon(
+              onPressed: selected.isEmpty ? null : _proceedToCheckout,
+              icon: const Icon(Icons.lock_outline, size: 17),
+              label: Text('Lanjut ke Checkout (${selected.length})'),
+              style: ElevatedButton.styleFrom(
+                padding: const EdgeInsets.symmetric(vertical: 14),
+              ),
             ),
           ),
         ],
@@ -661,8 +692,8 @@ class _CartScreenState extends State<CartScreen> {
                       color: SwissColors.inkSecondary,
                     ),
                   ),
-                  Text(
-                    SwissTheme.formatRupiah(estimasiTotal),
+                  SwissAnimatedRupiah(
+                    amount: estimasiTotal,
                     style: SwissTheme.display(
                       size: 16,
                       weight: FontWeight.w900,
@@ -673,13 +704,15 @@ class _CartScreenState extends State<CartScreen> {
               ),
             ),
             const SizedBox(width: 12),
-            ElevatedButton.icon(
-              onPressed: selectedCount == 0 ? null : _proceedToCheckout,
-              icon: const Icon(Icons.shopping_bag_outlined, size: 17),
-              label: Text('Checkout ($selectedCount)'),
-              style: ElevatedButton.styleFrom(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+            SwissPressScale(
+              child: ElevatedButton.icon(
+                onPressed: selectedCount == 0 ? null : _proceedToCheckout,
+                icon: const Icon(Icons.shopping_bag_outlined, size: 17),
+                label: Text('Checkout ($selectedCount)'),
+                style: ElevatedButton.styleFrom(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+                ),
               ),
             ),
           ],

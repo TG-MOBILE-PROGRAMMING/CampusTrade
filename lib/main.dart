@@ -3,6 +3,7 @@ import 'screens/admin_cms_screen.dart';
 import 'screens/catalog_screen.dart';
 import 'screens/not_found_screen.dart';
 import 'state/app_state.dart';
+import 'theme/swiss_motion.dart';
 import 'theme/swiss_theme.dart';
 
 void main() {
@@ -43,7 +44,10 @@ class _CampusTradeAppState extends State<CampusTradeApp> {
       theme: SwissTheme.lightTheme,
       home: AnimatedBuilder(
         animation: _appState,
-        builder: (context, _) => _buildCurrentRoute(),
+        builder: (context, _) => SwissTabSwitcher(
+          tabKey: _appState.currentRoute,
+          child: _buildCurrentRoute(),
+        ),
       ),
     );
   }

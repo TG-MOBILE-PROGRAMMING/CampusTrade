@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../models/models.dart';
 import '../state/app_state.dart';
+import '../theme/swiss_motion.dart';
 import '../theme/swiss_theme.dart';
 import '../widgets/product_image_box.dart';
 import 'auth_screen.dart';
@@ -190,7 +191,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     }
 
     Navigator.of(context).pushReplacement(
-      MaterialPageRoute(
+      SwissPageRoute(
+        style: SwissRouteStyle.scaleFade,
         builder: (_) => OrderDetailScreen(
           appState: widget.appState,
           orderId: created.first.id,
@@ -680,17 +682,20 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                           ),
                         ),
                       ),
-                    if (chosenMethod == 'antar_admin') ...[
-                      const SizedBox(height: 6),
-                      Text(
-                        'Ongkir kurir unit ini: ${SwissTheme.formatRupiah(itemOngkir)}',
-                        style: SwissTheme.mono(
-                          size: 10,
-                          weight: FontWeight.w700,
-                          color: SwissColors.escrowIndigo,
+                    SwissAnimatedExpand(
+                      show: chosenMethod == 'antar_admin',
+                      child: Padding(
+                        padding: const EdgeInsets.only(top: 6),
+                        child: Text(
+                          'Ongkir kurir unit ini: ${SwissTheme.formatRupiah(itemOngkir)}',
+                          style: SwissTheme.mono(
+                            size: 10,
+                            weight: FontWeight.w700,
+                            color: SwissColors.escrowIndigo,
+                          ),
                         ),
                       ),
-                    ],
+                    ),
                   ],
                 ),
               ),
@@ -712,7 +717,9 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(10),
-      child: Container(
+      child: AnimatedContainer(
+        duration: SwissMotion.duration(context, SwissMotion.fast),
+        curve: SwissMotion.curveOut,
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
         decoration: BoxDecoration(
           color: selected ? const Color(0xFFECFDF5) : SwissColors.canvasPure,
@@ -786,65 +793,77 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          if (_hasAnyCampusPickup) ...[
-            _buildFieldLabel('Titik Temu COD Resmi Kampus UPI YPTK *'),
-            DropdownButtonFormField<String>(
-              initialValue: spots.any((s) => s.namaTitik == _selectedCodSpot)
-                  ? _selectedCodSpot
-                  : (spots.isNotEmpty ? spots.first.namaTitik : null),
-              isExpanded: true,
-              items: spots
-                  .map(
-                    (s) => DropdownMenuItem(
-                      value: s.namaTitik,
-                      child: Text(
-                        s.namaTitik,
-                        overflow: TextOverflow.ellipsis,
-                        style: SwissTheme.sans(
-                          size: 12.5,
-                          color: SwissColors.inkPrimary,
-                          weight: FontWeight.w600,
+          SwissAnimatedExpand(
+            show: _hasAnyCampusPickup,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _buildFieldLabel('Titik Temu COD Resmi Kampus UPI YPTK *'),
+                DropdownButtonFormField<String>(
+                  initialValue: spots.any((s) => s.namaTitik == _selectedCodSpot)
+                      ? _selectedCodSpot
+                      : (spots.isNotEmpty ? spots.first.namaTitik : null),
+                  isExpanded: true,
+                  items: spots
+                      .map(
+                        (s) => DropdownMenuItem(
+                          value: s.namaTitik,
+                          child: Text(
+                            s.namaTitik,
+                            overflow: TextOverflow.ellipsis,
+                            style: SwissTheme.sans(
+                              size: 12.5,
+                              color: SwissColors.inkPrimary,
+                              weight: FontWeight.w600,
+                            ),
+                          ),
                         ),
-                      ),
-                    ),
-                  )
-                  .toList(),
-              onChanged: (val) {
-                if (val != null) setState(() => _selectedCodSpot = val);
-              },
-            ),
-            if (activeSpot != null) ...[
-              const SizedBox(height: 6),
-              Text(
-                '${activeSpot.categoryTag}: ${activeSpot.deskripsi}',
-                style: SwissTheme.sans(
-                  size: 11,
-                  color: SwissColors.inkSecondary,
+                      )
+                      .toList(),
+                  onChanged: (val) {
+                    if (val != null) setState(() => _selectedCodSpot = val);
+                  },
                 ),
-              ),
-            ],
-            const SizedBox(height: 14),
-          ],
-          if (_hasAnyCourierDelivery) ...[
-            _buildFieldLabel('Alamat Lengkap Kos Tujuan & Patokan Kurir *'),
-            TextFormField(
-              controller: _deliveryAddressCtrl,
-              maxLines: 2,
-              style: SwissTheme.sans(size: 12.5, color: SwissColors.inkPrimary),
-              decoration: const InputDecoration(
-                hintText:
-                    'Contoh: Kos Putri Melati Kamar A3, Gg. Kancil Lubuk Begalung (Dekat Masjid)',
-              ),
-              validator: (val) {
-                if (!_hasAnyCourierDelivery) return null;
-                if (val == null || val.trim().length < 10) {
-                  return 'Tulis alamat lengkap kos & patokan minimal 10 karakter untuk kurir';
-                }
-                return null;
-              },
+                if (activeSpot != null) ...[
+                  const SizedBox(height: 6),
+                  Text(
+                    '${activeSpot.categoryTag}: ${activeSpot.deskripsi}',
+                    style: SwissTheme.sans(
+                      size: 11,
+                      color: SwissColors.inkSecondary,
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 14),
+              ],
             ),
-            const SizedBox(height: 14),
-          ],
+          ),
+          SwissAnimatedExpand(
+            show: _hasAnyCourierDelivery,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _buildFieldLabel('Alamat Lengkap Kos Tujuan & Patokan Kurir *'),
+                TextFormField(
+                  controller: _deliveryAddressCtrl,
+                  maxLines: 2,
+                  style: SwissTheme.sans(size: 12.5, color: SwissColors.inkPrimary),
+                  decoration: const InputDecoration(
+                    hintText:
+                        'Contoh: Kos Putri Melati Kamar A3, Gg. Kancil Lubuk Begalung (Dekat Masjid)',
+                  ),
+                  validator: (val) {
+                    if (!_hasAnyCourierDelivery) return null;
+                    if (val == null || val.trim().length < 10) {
+                      return 'Tulis alamat lengkap kos & patokan minimal 10 karakter untuk kurir';
+                    }
+                    return null;
+                  },
+                ),
+                const SizedBox(height: 14),
+              ],
+            ),
+          ),
           _buildFieldLabel('Jadwal Serah Terima / Pengantaran *'),
           DropdownButtonFormField<String>(
             initialValue: _selectedSchedule,
@@ -939,9 +958,12 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     return InkWell(
       onTap: enabled ? () => setState(() => _paymentMethod = value) : null,
       borderRadius: BorderRadius.circular(12),
-      child: Opacity(
+      child: AnimatedOpacity(
+        duration: SwissMotion.duration(context, SwissMotion.fast),
         opacity: enabled ? 1.0 : 0.55,
-        child: Container(
+        child: AnimatedContainer(
+          duration: SwissMotion.duration(context, SwissMotion.fast),
+          curve: SwissMotion.curveOut,
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
             color: selected ? SwissColors.indigo50 : SwissColors.canvasPure,
@@ -1051,8 +1073,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                 'Total Tagihan',
                 style: SwissTheme.display(size: 14, weight: FontWeight.w800),
               ),
-              Text(
-                SwissTheme.formatRupiah(_grandTotal),
+              SwissAnimatedRupiah(
+                amount: _grandTotal,
                 style: SwissTheme.display(
                   size: 18,
                   weight: FontWeight.w900,
@@ -1063,14 +1085,18 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
           ),
           if (showButton) ...[
             const SizedBox(height: 18),
-            ElevatedButton.icon(
-              onPressed: _isSubmitting ? null : _submitCheckout,
-              icon: const Icon(Icons.check_circle_outline, size: 18),
-              label: Text(
-                _isSubmitting ? 'Memproses Pesanan...' : 'Buat Pesanan Sekarang',
-              ),
-              style: ElevatedButton.styleFrom(
-                padding: const EdgeInsets.symmetric(vertical: 15),
+            SwissPressScale(
+              child: ElevatedButton.icon(
+                onPressed: _isSubmitting ? null : _submitCheckout,
+                icon: const Icon(Icons.check_circle_outline, size: 18),
+                label: Text(
+                  _isSubmitting
+                      ? 'Memproses Pesanan...'
+                      : 'Buat Pesanan Sekarang',
+                ),
+                style: ElevatedButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(vertical: 15),
+                ),
               ),
             ),
           ],
@@ -1125,8 +1151,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                       color: SwissColors.inkSecondary,
                     ),
                   ),
-                  Text(
-                    SwissTheme.formatRupiah(_grandTotal),
+                  SwissAnimatedRupiah(
+                    amount: _grandTotal,
                     style: SwissTheme.display(
                       size: 16.5,
                       weight: FontWeight.w900,
@@ -1137,15 +1163,17 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
               ),
             ),
             const SizedBox(width: 12),
-            ElevatedButton.icon(
-              onPressed: _isSubmitting ? null : _submitCheckout,
-              icon: const Icon(Icons.check_circle_outline, size: 18),
-              label: Text(
-                _isSubmitting ? 'Memproses...' : 'Buat Pesanan',
-              ),
-              style: ElevatedButton.styleFrom(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+            SwissPressScale(
+              child: ElevatedButton.icon(
+                onPressed: _isSubmitting ? null : _submitCheckout,
+                icon: const Icon(Icons.check_circle_outline, size: 18),
+                label: Text(
+                  _isSubmitting ? 'Memproses...' : 'Buat Pesanan',
+                ),
+                style: ElevatedButton.styleFrom(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+                ),
               ),
             ),
           ],

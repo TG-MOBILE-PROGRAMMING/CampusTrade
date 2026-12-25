@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../theme/swiss_motion.dart';
 import '../theme/swiss_theme.dart';
 
 /// Komponen gambar produk dengan ukuran tereservasi (mencegah layout shift - R-40),
@@ -60,6 +61,17 @@ class ProductImageBox extends StatelessWidget {
         height: height,
         fit: BoxFit.cover,
         semanticLabel: 'Foto $productName',
+        frameBuilder: (context, child, frame, wasSynchronouslyLoaded) {
+          if (wasSynchronouslyLoaded || SwissMotion.reduceMotion(context)) {
+            return child;
+          }
+          return AnimatedOpacity(
+            opacity: frame == null ? 0.0 : 1.0,
+            duration: SwissMotion.normal,
+            curve: SwissMotion.curveOut,
+            child: child,
+          );
+        },
         loadingBuilder: (context, child, progress) {
           if (progress == null) return child;
           return Container(
