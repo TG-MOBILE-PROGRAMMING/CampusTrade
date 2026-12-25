@@ -215,9 +215,84 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
     );
   }
 
+  void _openImagePreview(ProductModel p) {
+    showDialog<void>(
+      context: context,
+      barrierColor: Colors.black.withValues(alpha: 0.86),
+      builder: (dialogContext) {
+        return Dialog(
+          backgroundColor: Colors.transparent,
+          insetPadding: const EdgeInsets.all(16),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 820, maxHeight: 680),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        p.namaBarang,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: SwissTheme.display(
+                          size: 14,
+                          weight: FontWeight.w700,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    IconButton(
+                      onPressed: () => Navigator.of(dialogContext).pop(),
+                      tooltip: 'Tutup pratinjau',
+                      style: IconButton.styleFrom(
+                        backgroundColor: Colors.white.withValues(alpha: 0.14),
+                      ),
+                      icon: const Icon(Icons.close, color: Colors.white),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                Flexible(
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(14),
+                    child: Container(
+                      color: SwissColors.inkPrimary,
+                      child: InteractiveViewer(
+                        minScale: 1.0,
+                        maxScale: 4.0,
+                        child: ProductImageBox(
+                          imageUrl: p.foto,
+                          productName: p.namaBarang,
+                          category: p.kategori,
+                          width: double.infinity,
+                          height: 480,
+                          iconSize: 56,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  'Cubit atau gulir untuk memperbesar foto kondisi barang',
+                  style: SwissTheme.sans(
+                    size: 11.5,
+                    color: Colors.white.withValues(alpha: 0.78),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    final double screenWidth = MediaQuery.of(context).size.width;
+    final double screenWidth = MediaQuery.sizeOf(context).width;
     final bool isDesktop = screenWidth >= 960;
     final ProductModel p = widget.product;
     final bool isFav = widget.appState.isFavorite(p.id);
@@ -230,8 +305,17 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
       backgroundColor: SwissColors.canvasWarm,
       appBar: AppBar(
         backgroundColor: SwissColors.canvasPure,
+        surfaceTintColor: Colors.transparent,
         elevation: 0,
-        scrolledUnderElevation: 1,
+        scrolledUnderElevation: 0,
+        bottom: const PreferredSize(
+          preferredSize: Size.fromHeight(1),
+          child: Divider(
+            height: 1,
+            thickness: 1,
+            color: SwissColors.borderHairline,
+          ),
+        ),
         title: Text(
           'Detail Produk',
           style: SwissTheme.display(size: 16, weight: FontWeight.w700),
@@ -277,18 +361,18 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
           const SizedBox(width: 6),
         ],
       ),
-      bottomNavigationBar: _buildStickyBottomBar(p, isOwnProduct),
+      bottomNavigationBar: _buildStickyBottomBar(p, isOwnProduct, screenWidth),
       body: SafeArea(
         top: false,
         child: SingleChildScrollView(
           physics: const BouncingScrollPhysics(),
           padding: EdgeInsets.symmetric(
-            horizontal: isDesktop ? 24 : 16,
-            vertical: 18,
+            horizontal: isDesktop ? 28 : 16,
+            vertical: isDesktop ? 24 : 16,
           ),
           child: Center(
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 1080),
+              constraints: const BoxConstraints(maxWidth: 1120),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -300,7 +384,9 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                     _buildUnavailableBanner(p),
                     const SizedBox(height: 16),
                   ],
-                  isDesktop ? _buildDesktopLayout(p) : _buildMobileLayout(p),
+                  isDesktop
+                      ? _buildDesktopLayout(p)
+                      : _buildMobileLayout(p, screenWidth),
                 ],
               ),
             ),
@@ -328,10 +414,33 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
           const SizedBox(width: 10),
           Expanded(
             child: Text(
-              'Mode Tamu: Anda sedang melihat katalog. Masuk akun mahasiswa untuk menambah ke keranjang atau lanjut ke Checkout.',
+              'Mode Tamu: Masuk akun mahasiswa untuk menambah ke keranjang atau lanjut ke Checkout.',
               style: SwissTheme.sans(
                 size: 11.5,
                 weight: FontWeight.w600,
+                color: SwissColors.amber900,
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+          TextButton(
+            onPressed: () => _ensureAuthenticated(
+              'Masuk akun mahasiswa UPI YPTK untuk mulai bertransaksi di CampusTrade.',
+            ),
+            style: TextButton.styleFrom(
+              foregroundColor: SwissColors.amber900,
+              backgroundColor: SwissColors.amber100,
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+              minimumSize: const Size(44, 34),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(8),
+              ),
+            ),
+            child: Text(
+              'Masuk',
+              style: SwissTheme.sans(
+                size: 11.5,
+                weight: FontWeight.w700,
                 color: SwissColors.amber900,
               ),
             ),
@@ -343,7 +452,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
 
   Widget _buildUnavailableBanner(ProductModel p) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
       decoration: BoxDecoration(
         color: SwissColors.rose50,
         borderRadius: BorderRadius.circular(12),
@@ -360,7 +469,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
           Expanded(
             child: Text(
               p.terjual
-                  ? 'Unit ini sedang dalam proses pesanan aktif / sudah terjual.'
+                  ? 'Unit ini sedang dalam proses pesanan aktif atau sudah terjual.'
                   : 'Unit ini sedang dalam peninjauan kurasi QC Admin (${p.statusVerifikasi.toUpperCase()}).',
               style: SwissTheme.sans(
                 size: 11.5,
@@ -374,26 +483,27 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
     );
   }
 
-  Widget _buildMobileLayout(ProductModel p) {
+  Widget _buildMobileLayout(ProductModel p, double screenWidth) {
+    final double heroHeight = screenWidth >= 600 ? 340 : 272;
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _buildImageHero(p),
+        _buildImageHero(p, height: heroHeight),
         const SizedBox(height: 16),
-        _buildPriceAndTitle(p),
+        _buildPriceAndTitle(p, isDesktop: false),
         const SizedBox(height: 16),
-        _buildSellerCard(p),
-        const SizedBox(height: 16),
-        DetailRouteMiniMap(product: p),
+        _buildDeliveryPreviewSelector(p),
         const SizedBox(height: 16),
         _buildSpecificationsCard(p),
         const SizedBox(height: 16),
         _buildDescriptionCard(p),
         const SizedBox(height: 16),
-        _buildDeliveryPreviewSelector(p),
+        _buildSellerCard(p),
+        const SizedBox(height: 16),
+        _buildRouteMapSection(p),
         const SizedBox(height: 16),
         _buildEscrowTrustCard(),
-        const SizedBox(height: 28),
+        const SizedBox(height: 24),
       ],
     );
   }
@@ -403,12 +513,30 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Expanded(
+          flex: 11,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              _buildImageHero(p),
+              _buildImageHero(p, height: 420),
+              const SizedBox(height: 20),
+              _buildSpecificationsCard(p),
               const SizedBox(height: 16),
-              DetailRouteMiniMap(product: p),
+              _buildDescriptionCard(p),
+              const SizedBox(height: 16),
+              _buildRouteMapSection(p),
+              const SizedBox(height: 16),
+            ],
+          ),
+        ),
+        const SizedBox(width: 24),
+        Expanded(
+          flex: 9,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _buildPriceAndTitle(p, isDesktop: true),
+              const SizedBox(height: 16),
+              _buildDeliveryPreviewSelector(p),
               const SizedBox(height: 16),
               _buildSellerCard(p),
               const SizedBox(height: 16),
@@ -416,108 +544,172 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
             ],
           ),
         ),
-        const SizedBox(width: 24),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              _buildPriceAndTitle(p),
-              const SizedBox(height: 16),
-              _buildDeliveryPreviewSelector(p),
-              const SizedBox(height: 16),
-              _buildSpecificationsCard(p),
-              const SizedBox(height: 16),
-              _buildDescriptionCard(p),
-            ],
-          ),
-        ),
       ],
     );
   }
 
-  Widget _buildImageHero(ProductModel p) {
-    return Container(
-      width: double.infinity,
-      height: 290,
-      decoration: BoxDecoration(
-        color: SwissColors.canvasPure,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: SwissColors.borderHairline),
-      ),
+  Widget _buildImageHero(ProductModel p, {required double height}) {
+    return Material(
+      color: SwissColors.canvasPure,
+      borderRadius: BorderRadius.circular(16),
       clipBehavior: Clip.antiAlias,
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          ProductImageBox(
-            imageUrl: p.foto,
-            productName: p.namaBarang,
-            category: p.kategori,
-            height: 290,
-            iconSize: 44,
+      child: InkWell(
+        onTap: () => _openImagePreview(p),
+        child: Container(
+          width: double.infinity,
+          height: height,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: SwissColors.borderHairline),
           ),
-          Positioned(
-            top: 12,
-            left: 12,
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-              decoration: BoxDecoration(
-                color: SwissColors.inkPrimary,
-                borderRadius: BorderRadius.circular(6),
+          clipBehavior: Clip.antiAlias,
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              ProductImageBox(
+                imageUrl: p.foto,
+                productName: p.namaBarang,
+                category: p.kategori,
+                height: height,
+                iconSize: 48,
               ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Icon(
-                    Icons.verified,
-                    size: 13,
-                    color: SwissColors.emerald400,
-                  ),
-                  const SizedBox(width: 5),
-                  Text(
-                    p.statusVerifikasi == 'approved'
-                        ? 'LOLOS KURASI QC'
-                        : p.statusVerifikasi.toUpperCase(),
-                    style: SwissTheme.mono(
-                      size: 10,
-                      color: Colors.white,
-                      weight: FontWeight.w700,
+              if (p.terjual)
+                Container(
+                  color: Colors.black.withValues(alpha: 0.42),
+                  alignment: Alignment.center,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 8,
+                    ),
+                    decoration: BoxDecoration(
+                      color: SwissColors.inkPrimary,
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(
+                        color: Colors.white.withValues(alpha: 0.25),
+                      ),
+                    ),
+                    child: Text(
+                      'UNIT TERPESAN',
+                      style: SwissTheme.mono(
+                        size: 12,
+                        weight: FontWeight.w800,
+                        color: Colors.white,
+                        letterSpacing: 1.0,
+                      ),
                     ),
                   ),
-                ],
-              ),
-            ),
-          ),
-          Positioned(
-            top: 12,
-            right: 12,
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
-              decoration: BoxDecoration(
-                color: SwissColors.canvasPure,
-                borderRadius: BorderRadius.circular(6),
-                border: Border.all(color: SwissColors.borderHairline),
-              ),
-              child: Text(
-                p.terjual ? 'TERPESAN' : 'STOK 1 UNIT',
-                style: SwissTheme.mono(
-                  size: 10,
-                  weight: FontWeight.w700,
-                  color: p.terjual
-                      ? SwissColors.dangerRose
-                      : SwissColors.verifiedEmerald,
+                ),
+              Positioned(
+                top: 12,
+                left: 12,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 5,
+                  ),
+                  decoration: BoxDecoration(
+                    color: SwissColors.inkPrimary.withValues(alpha: 0.92),
+                    borderRadius: BorderRadius.circular(6),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(
+                        Icons.verified,
+                        size: 13,
+                        color: SwissColors.emerald400,
+                      ),
+                      const SizedBox(width: 5),
+                      Text(
+                        p.statusVerifikasi == 'approved'
+                            ? 'LOLOS KURASI QC'
+                            : p.statusVerifikasi.toUpperCase(),
+                        style: SwissTheme.mono(
+                          size: 10,
+                          color: Colors.white,
+                          weight: FontWeight.w700,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
-            ),
+              Positioned(
+                top: 12,
+                right: 12,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 9,
+                    vertical: 5,
+                  ),
+                  decoration: BoxDecoration(
+                    color: SwissColors.canvasPure.withValues(alpha: 0.95),
+                    borderRadius: BorderRadius.circular(6),
+                    border: Border.all(color: SwissColors.borderHairline),
+                  ),
+                  child: Text(
+                    p.terjual ? 'TERPESAN' : 'STOK 1 UNIT',
+                    style: SwissTheme.mono(
+                      size: 10,
+                      weight: FontWeight.w700,
+                      color: p.terjual
+                          ? SwissColors.dangerRose
+                          : SwissColors.verifiedEmerald,
+                    ),
+                  ),
+                ),
+              ),
+              Positioned(
+                bottom: 12,
+                right: 12,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 6,
+                  ),
+                  decoration: BoxDecoration(
+                    color: SwissColors.inkPrimary.withValues(alpha: 0.78),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(
+                        Icons.zoom_in,
+                        size: 14,
+                        color: Colors.white,
+                      ),
+                      const SizedBox(width: 5),
+                      Text(
+                        'Perbesar',
+                        style: SwissTheme.sans(
+                          size: 11,
+                          weight: FontWeight.w600,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }
 
-  Widget _buildPriceAndTitle(ProductModel p) {
+  Widget _buildPriceAndTitle(ProductModel p, {required bool isDesktop}) {
+    final int savedAmount =
+        p.effectiveOriginalPrice > p.harga ? p.effectiveOriginalPrice - p.harga : 0;
+    final String deliveryShort = p.metodePengiriman == 'semua'
+        ? 'COD / Kurir'
+        : (p.metodePengiriman == 'jemput_mandiri' ? 'COD Kampus' : 'Kurir Kos');
+
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(18),
+      padding: EdgeInsets.all(isDesktop ? 22 : 18),
       decoration: BoxDecoration(
         color: SwissColors.canvasPure,
         borderRadius: BorderRadius.circular(16),
@@ -532,9 +724,9 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFF1F5F9),
+                  color: SwissColors.zinc100,
                   borderRadius: BorderRadius.circular(6),
                 ),
                 child: Text(
@@ -546,40 +738,49 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                   ),
                 ),
               ),
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Icon(
-                    Icons.location_on_outlined,
-                    size: 14,
-                    color: SwissColors.inkSecondary,
-                  ),
-                  const SizedBox(width: 2),
-                  Flexible(
-                    child: Text(
-                      '${p.distanceToCampusKm} km dari Kampus UPI YPTK',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: SwissTheme.sans(
-                        size: 11.5,
-                        color: SwissColors.inkSecondary,
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                decoration: BoxDecoration(
+                  color: SwissColors.emerald50,
+                  borderRadius: BorderRadius.circular(6),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(
+                      Icons.location_on_outlined,
+                      size: 13,
+                      color: SwissColors.verifiedEmerald,
+                    ),
+                    const SizedBox(width: 3),
+                    Flexible(
+                      child: Text(
+                        '${p.distanceToCampusKm} km dari UPI YPTK',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: SwissTheme.sans(
+                          size: 11,
+                          weight: FontWeight.w700,
+                          color: SwissColors.verifiedEmerald,
+                        ),
                       ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ],
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 12),
           Text(
             p.namaBarang,
             style: SwissTheme.display(
-              size: 20,
+              size: isDesktop ? 22 : 20,
               weight: FontWeight.w800,
               height: 1.25,
+              letterSpacing: -0.4,
             ),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 14),
           Wrap(
             spacing: 10,
             runSpacing: 6,
@@ -588,31 +789,34 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
               Text(
                 SwissTheme.formatRupiah(p.harga),
                 style: SwissTheme.display(
-                  size: 24,
+                  size: isDesktop ? 28 : 25,
                   weight: FontWeight.w900,
                   color: SwissColors.rauschCoral,
+                  letterSpacing: -0.5,
                 ),
               ),
               if (p.savingsPercent > 0) ...[
                 Text(
                   SwissTheme.formatRupiah(p.effectiveOriginalPrice),
                   style: SwissTheme.sans(
-                    size: 13,
+                    size: 13.5,
                     color: SwissColors.inkMuted,
                     decoration: TextDecoration.lineThrough,
                   ),
                 ),
                 Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 7, vertical: 2.5),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 3,
+                  ),
                   decoration: BoxDecoration(
                     color: SwissColors.rose100,
-                    borderRadius: BorderRadius.circular(4),
+                    borderRadius: BorderRadius.circular(6),
                   ),
                   child: Text(
                     'Hemat ${p.savingsPercent}%',
                     style: SwissTheme.mono(
-                      size: 10,
+                      size: 10.5,
                       weight: FontWeight.w700,
                       color: SwissColors.dangerRose,
                     ),
@@ -621,29 +825,179 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
               ],
             ],
           ),
-          const SizedBox(height: 12),
-          const Divider(color: SwissColors.borderHairline),
-          const SizedBox(height: 8),
+          if (savedAmount > 0) ...[
+            const SizedBox(height: 4),
+            Text(
+              'Lebih hemat ${SwissTheme.formatRupiah(savedAmount)} dibanding estimasi harga baru',
+              style: SwissTheme.sans(
+                size: 11.5,
+                color: SwissColors.inkMuted,
+              ),
+            ),
+          ],
+          const SizedBox(height: 16),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: SwissColors.canvasWarm,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: SwissColors.borderHairline),
+            ),
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final double textScale =
+                    MediaQuery.textScalerOf(context).scale(1.0);
+                final bool stacked = constraints.maxWidth / textScale < 340;
+                final List<Widget> highlights = [
+                  _buildQuickHighlightItem(
+                    icon: Icons.verified_outlined,
+                    iconColor: SwissColors.verifiedEmerald,
+                    label: 'Kondisi',
+                    value: p.kondisi,
+                  ),
+                  _buildQuickHighlightItem(
+                    icon: Icons.handshake_outlined,
+                    iconColor: SwissColors.escrowIndigo,
+                    label: 'Titik COD',
+                    value: p.titikCod,
+                  ),
+                  _buildQuickHighlightItem(
+                    icon: Icons.local_shipping_outlined,
+                    iconColor: SwissColors.inkPrimary,
+                    label: 'Serah Terima',
+                    value: deliveryShort,
+                  ),
+                ];
+
+                if (stacked) {
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      highlights[0],
+                      const Divider(height: 16, color: SwissColors.borderHairline),
+                      highlights[1],
+                      const Divider(height: 16, color: SwissColors.borderHairline),
+                      highlights[2],
+                    ],
+                  );
+                }
+
+                return IntrinsicHeight(
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(child: highlights[0]),
+                      const VerticalDivider(
+                        width: 18,
+                        thickness: 1,
+                        color: SwissColors.borderHairline,
+                      ),
+                      Expanded(child: highlights[1]),
+                      const VerticalDivider(
+                        width: 18,
+                        thickness: 1,
+                        color: SwissColors.borderHairline,
+                      ),
+                      Expanded(child: highlights[2]),
+                    ],
+                  ),
+                );
+              },
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildQuickHighlightItem({
+    required IconData icon,
+    required Color iconColor,
+    required String label,
+    required String value,
+  }) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 13, color: iconColor),
+            const SizedBox(width: 4),
+            Flexible(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: SwissTheme.sans(
+                  size: 10.5,
+                  weight: FontWeight.w600,
+                  color: SwissColors.inkMuted,
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 4),
+        Text(
+          value,
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+          style: SwissTheme.sans(
+            size: 12,
+            weight: FontWeight.w700,
+            color: SwissColors.inkPrimary,
+            height: 1.25,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildRouteMapSection(ProductModel p) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: SwissColors.canvasPure,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: SwissColors.borderHairline),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
           Row(
             children: [
               const Icon(
-                Icons.handshake_outlined,
-                size: 16,
-                color: SwissColors.verifiedEmerald,
+                Icons.map_outlined,
+                size: 15,
+                color: SwissColors.inkMuted,
               ),
               const SizedBox(width: 6),
               Expanded(
                 child: Text(
-                  'Titik COD utama: ${p.titikCod}',
-                  style: SwissTheme.sans(
-                    size: 12,
+                  'PETA RUTE KOS KE TITIK COD',
+                  style: SwissTheme.mono(
+                    size: 10,
                     weight: FontWeight.w700,
-                    color: SwissColors.verifiedEmerald,
+                    color: SwissColors.inkMuted,
                   ),
+                ),
+              ),
+              Text(
+                '${p.distanceToCampusKm} km',
+                style: SwissTheme.mono(
+                  size: 10.5,
+                  weight: FontWeight.w700,
+                  color: SwissColors.verifiedEmerald,
                 ),
               ),
             ],
           ),
+          const SizedBox(height: 12),
+          DetailRouteMiniMap(product: p),
         ],
       ),
     );
@@ -671,24 +1025,46 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            'IDENTITAS PENJUAL MAHASISWA',
-            style: SwissTheme.mono(
-              size: 10,
-              weight: FontWeight.w700,
-              color: SwissColors.inkMuted,
-            ),
-          ),
-          const SizedBox(height: 12),
           Row(
             children: [
+              Expanded(
+                child: Text(
+                  'IDENTITAS PENJUAL MAHASISWA',
+                  style: SwissTheme.mono(
+                    size: 10,
+                    weight: FontWeight.w700,
+                    color: SwissColors.inkMuted,
+                  ),
+                ),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                decoration: BoxDecoration(
+                  color: SwissColors.emerald50,
+                  borderRadius: BorderRadius.circular(6),
+                ),
+                child: Text(
+                  'KTM TERVERIFIKASI',
+                  style: SwissTheme.mono(
+                    size: 9.5,
+                    weight: FontWeight.w700,
+                    color: SwissColors.verifiedEmerald,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
               CircleAvatar(
-                radius: 22,
+                radius: 23,
                 backgroundColor: SwissColors.indigo100,
                 child: Text(
                   initials,
                   style: SwissTheme.mono(
-                    size: 13,
+                    size: 13.5,
                     weight: FontWeight.w800,
                     color: SwissColors.escrowIndigo,
                   ),
@@ -705,41 +1081,53 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                           child: Text(
                             p.namaPenjual,
                             style: SwissTheme.display(
-                              size: 14,
+                              size: 14.5,
                               weight: FontWeight.w700,
                             ),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                           ),
                         ),
-                        const SizedBox(width: 6),
+                        const SizedBox(width: 5),
                         const Icon(
                           Icons.verified,
-                          size: 14,
+                          size: 15,
                           color: SwissColors.verifiedEmerald,
                         ),
                       ],
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      '${p.jurusanPenjual} • NIM: ${p.nimPenjual}',
+                      '${p.jurusanPenjual} • NIM ${p.nimPenjual}',
                       style: SwissTheme.sans(
                         size: 11.5,
                         color: SwissColors.inkSecondary,
                       ),
-                      maxLines: 1,
+                      maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                     ),
-                    const SizedBox(height: 2),
-                    Text(
-                      'Asal Kos: ${p.lokasiKos}',
-                      style: SwissTheme.sans(
-                        size: 11.5,
-                        color: SwissColors.inkPrimary,
-                        weight: FontWeight.w600,
-                      ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
+                    const SizedBox(height: 3),
+                    Row(
+                      children: [
+                        const Icon(
+                          Icons.home_outlined,
+                          size: 13,
+                          color: SwissColors.inkMuted,
+                        ),
+                        const SizedBox(width: 4),
+                        Expanded(
+                          child: Text(
+                            p.lokasiKos,
+                            style: SwissTheme.sans(
+                              size: 11.5,
+                              color: SwissColors.inkPrimary,
+                              weight: FontWeight.w600,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      ],
                     ),
                   ],
                 ),
@@ -764,8 +1152,8 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Container(
-            padding: const EdgeInsets.all(8),
-            decoration: BoxDecoration(
+            padding: const EdgeInsets.all(9),
+            decoration: const BoxDecoration(
               color: SwissColors.emerald100,
               shape: BoxShape.circle,
             ),
@@ -789,7 +1177,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                   'Pembayaran Anda ditahan di rekening perantara CampusTrade hingga kondisi fisik barang dicocokkan dengan catatan QC dan diterima di titik COD atau alamat kos tujuan.',
                   style: SwissTheme.sans(
                     size: 11.5,
-                    height: 1.4,
+                    height: 1.45,
                     color: SwissColors.inkSecondary,
                   ),
                 ),
@@ -810,7 +1198,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
 
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
         color: SwissColors.canvasPure,
         borderRadius: BorderRadius.circular(16),
@@ -828,41 +1216,127 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
             ),
           ),
           const SizedBox(height: 12),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: SwissColors.emerald50,
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: SwissColors.emerald200),
+            ),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Icon(
+                  Icons.verified_user_outlined,
+                  size: 18,
+                  color: SwissColors.verifiedEmerald,
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Catatan Kurasi QC Admin',
+                        style: SwissTheme.sans(
+                          size: 11,
+                          weight: FontWeight.w700,
+                          color: SwissColors.emerald800,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        p.catatanQcAdmin,
+                        style: SwissTheme.sans(
+                          size: 12,
+                          weight: FontWeight.w600,
+                          height: 1.4,
+                          color: SwissColors.emerald900,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 12),
           _buildSpecRow('Kondisi Fisik', p.kondisi),
           _buildSpecRow('Kategori', p.kategori),
           _buildSpecRow('Lokasi Kos Asal', p.lokasiKos),
           _buildSpecRow('Titik COD Utama', p.titikCod),
-          _buildSpecRow('Opsi Penyerahan', deliveryLabel),
-          _buildSpecRow('Laporan QC Admin', p.catatanQcAdmin, isLast: true),
+          _buildSpecRow('Opsi Penyerahan', deliveryLabel, isLast: true),
         ],
       ),
     );
   }
 
   Widget _buildSpecRow(String label, String value, {bool isLast = false}) {
-    return Padding(
-      padding: EdgeInsets.only(bottom: isLast ? 0 : 8),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          SizedBox(
-            width: 128,
-            child: Text(
-              label,
-              style: SwissTheme.sans(size: 11.5, color: SwissColors.inkSecondary),
-            ),
-          ),
-          Expanded(
-            child: Text(
-              value,
-              style: SwissTheme.sans(
-                size: 11.5,
-                weight: FontWeight.w600,
-                color: SwissColors.inkPrimary,
+    return Container(
+      padding: EdgeInsets.only(top: 9, bottom: isLast ? 0 : 9),
+      decoration: isLast
+          ? null
+          : const BoxDecoration(
+              border: Border(
+                bottom: BorderSide(color: SwissColors.borderHairline),
               ),
             ),
-          ),
-        ],
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final double textScale = MediaQuery.textScalerOf(context).scale(1.0);
+          if (constraints.maxWidth / textScale < 280) {
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  label,
+                  style: SwissTheme.sans(
+                    size: 11,
+                    color: SwissColors.inkMuted,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  value,
+                  style: SwissTheme.sans(
+                    size: 12,
+                    weight: FontWeight.w600,
+                    color: SwissColors.inkPrimary,
+                  ),
+                ),
+              ],
+            );
+          }
+
+          return Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                flex: 4,
+                child: Text(
+                  label,
+                  style: SwissTheme.sans(
+                    size: 11.5,
+                    color: SwissColors.inkSecondary,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                flex: 6,
+                child: Text(
+                  value,
+                  style: SwissTheme.sans(
+                    size: 11.5,
+                    weight: FontWeight.w600,
+                    color: SwissColors.inkPrimary,
+                  ),
+                ),
+              ),
+            ],
+          );
+        },
       ),
     );
   }
@@ -870,7 +1344,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
   Widget _buildDescriptionCard(ProductModel p) {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
         color: SwissColors.canvasPure,
         borderRadius: BorderRadius.circular(16),
@@ -893,8 +1367,8 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                 ? p.deskripsi
                 : 'Penjual belum menambahkan catatan tambahan. Kondisi barang mengacu pada laporan QC fisik di atas.',
             style: SwissTheme.sans(
-              size: 12.5,
-              height: 1.5,
+              size: 13,
+              height: 1.55,
               color: SwissColors.inkPrimary,
             ),
           ),
@@ -913,7 +1387,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
 
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
         color: SwissColors.canvasPure,
         borderRadius: BorderRadius.circular(16),
@@ -932,141 +1406,36 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
           ),
           const SizedBox(height: 12),
           if (p.allowsPickup)
-            InkWell(
+            _buildDeliveryOptionTile(
+              selected: _deliveryMethod == 'jemput_admin',
               onTap: () => setState(() => _deliveryMethod = 'jemput_admin'),
-              borderRadius: BorderRadius.circular(10),
-              child: Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: _deliveryMethod == 'jemput_admin'
-                      ? SwissColors.emerald50
-                      : SwissColors.canvasPure,
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(
-                    color: _deliveryMethod == 'jemput_admin'
-                        ? SwissColors.verifiedEmerald
-                        : SwissColors.controlBorder,
-                    width: _deliveryMethod == 'jemput_admin' ? 1.8 : 1.0,
-                  ),
-                ),
-                child: Row(
-                  children: [
-                    Icon(
-                      _deliveryMethod == 'jemput_admin'
-                          ? Icons.radio_button_checked
-                          : Icons.radio_button_off,
-                      color: _deliveryMethod == 'jemput_admin'
-                          ? SwissColors.verifiedEmerald
-                          : SwissColors.inkSecondary,
-                      size: 20,
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Jemput Mandiri di Kampus (COD Gratis)',
-                            style: SwissTheme.display(
-                              size: 12,
-                              weight: FontWeight.w700,
-                            ),
-                          ),
-                          Text(
-                            'Titik temu: ${p.titikCod} (bisa disesuaikan di Checkout)',
-                            style: SwissTheme.sans(
-                              size: 11,
-                              color: SwissColors.inkSecondary,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    Text(
-                      'GRATIS',
-                      style: SwissTheme.mono(
-                        size: 11,
-                        weight: FontWeight.w700,
-                        color: SwissColors.verifiedEmerald,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
+              title: 'Jemput Mandiri di Kampus (COD Gratis)',
+              subtitle:
+                  'Titik temu: ${p.titikCod} (bisa disesuaikan di Checkout)',
+              trailingText: 'GRATIS',
+              trailingColor: SwissColors.verifiedEmerald,
             ),
           if (p.allowsPickup && p.allowsCourier) const SizedBox(height: 10),
           if (p.allowsCourier)
-            InkWell(
+            _buildDeliveryOptionTile(
+              selected: _deliveryMethod == 'antar_admin',
               onTap: () => setState(() => _deliveryMethod = 'antar_admin'),
-              borderRadius: BorderRadius.circular(10),
-              child: Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: _deliveryMethod == 'antar_admin'
-                      ? SwissColors.emerald50
-                      : SwissColors.canvasPure,
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(
-                    color: _deliveryMethod == 'antar_admin'
-                        ? SwissColors.verifiedEmerald
-                        : SwissColors.controlBorder,
-                    width: _deliveryMethod == 'antar_admin' ? 1.8 : 1.0,
-                  ),
-                ),
-                child: Row(
-                  children: [
-                    Icon(
-                      _deliveryMethod == 'antar_admin'
-                          ? Icons.radio_button_checked
-                          : Icons.radio_button_off,
-                      color: _deliveryMethod == 'antar_admin'
-                          ? SwissColors.verifiedEmerald
-                          : SwissColors.inkSecondary,
-                      size: 20,
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Diantar Kurir Mahasiswa ke Kos',
-                            style: SwissTheme.display(
-                              size: 12,
-                              weight: FontWeight.w700,
-                            ),
-                          ),
-                          Text(
-                            'Alamat lengkap kos diisi saat masuk halaman Checkout',
-                            style: SwissTheme.sans(
-                              size: 11,
-                              color: SwissColors.inkSecondary,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    Text(
-                      SwissTheme.formatRupiah(estCourierFee),
-                      style: SwissTheme.mono(
-                        size: 11,
-                        weight: FontWeight.w700,
-                        color: SwissColors.inkPrimary,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
+              title: 'Diantar Kurir Mahasiswa ke Kos',
+              subtitle: 'Alamat lengkap kos diisi saat masuk halaman Checkout',
+              trailingText: SwissTheme.formatRupiah(estCourierFee),
+              trailingColor: SwissColors.inkPrimary,
             ),
           const SizedBox(height: 14),
           Container(
-            padding: const EdgeInsets.all(12),
+            width: double.infinity,
+            padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
               color: SwissColors.escrowBg,
-              borderRadius: BorderRadius.circular(10),
+              borderRadius: BorderRadius.circular(12),
               border: Border.all(color: SwissColors.borderHairline),
             ),
             child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 _buildPriceSummaryRow(
                   'Harga Barang',
@@ -1083,26 +1452,30 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                       : SwissTheme.formatRupiah(_ongkir),
                 ),
                 const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 6),
-                  child: Divider(color: SwissColors.borderHairline),
+                  padding: EdgeInsets.symmetric(vertical: 8),
+                  child: Divider(
+                    height: 1,
+                    color: SwissColors.borderHairline,
+                  ),
                 ),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 4,
-                  alignment: WrapAlignment.spaceBetween,
-                  crossAxisAlignment: WrapCrossAlignment.center,
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
-                    Text(
-                      'Estimasi Total Checkout',
-                      style: SwissTheme.display(
-                        size: 13,
-                        weight: FontWeight.w800,
+                    Expanded(
+                      child: Text(
+                        'Estimasi Total Checkout',
+                        style: SwissTheme.display(
+                          size: 13,
+                          weight: FontWeight.w800,
+                        ),
                       ),
                     ),
+                    const SizedBox(width: 8),
                     Text(
                       SwissTheme.formatRupiah(_total),
                       style: SwissTheme.display(
-                        size: 15.5,
+                        size: 16.5,
                         weight: FontWeight.w900,
                         color: SwissColors.rauschCoral,
                       ),
@@ -1117,26 +1490,113 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
     );
   }
 
+  Widget _buildDeliveryOptionTile({
+    required bool selected,
+    required VoidCallback onTap,
+    required String title,
+    required String subtitle,
+    required String trailingText,
+    required Color trailingColor,
+  }) {
+    return Material(
+      color: selected ? SwissColors.emerald50 : SwissColors.canvasPure,
+      borderRadius: BorderRadius.circular(12),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(12),
+        child: Container(
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(
+              color: selected
+                  ? SwissColors.verifiedEmerald
+                  : SwissColors.controlBorder,
+              width: selected ? 1.8 : 1.0,
+            ),
+          ),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Icon(
+                selected
+                    ? Icons.radio_button_checked
+                    : Icons.radio_button_off,
+                color: selected
+                    ? SwissColors.verifiedEmerald
+                    : SwissColors.inkSecondary,
+                size: 20,
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: SwissTheme.display(
+                        size: 12.5,
+                        weight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      subtitle,
+                      style: SwissTheme.sans(
+                        size: 11,
+                        height: 1.35,
+                        color: SwissColors.inkSecondary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 10),
+              Text(
+                trailingText,
+                style: SwissTheme.mono(
+                  size: 11,
+                  weight: FontWeight.w700,
+                  color: trailingColor,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _buildPriceSummaryRow(String label, String value) {
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 2.5),
+      padding: const EdgeInsets.symmetric(vertical: 3),
       child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Expanded(
+            flex: 3,
             child: Text(
               label,
               style: SwissTheme.sans(
-                  size: 11.5, color: SwissColors.inkSecondary),
+                size: 11.5,
+                color: SwissColors.inkSecondary,
+              ),
             ),
           ),
           const SizedBox(width: 8),
-          Text(
-            value,
-            style: SwissTheme.mono(
-              size: 11.5,
-              weight: FontWeight.w700,
-              color: SwissColors.inkPrimary,
+          Flexible(
+            flex: 2,
+            child: Align(
+              alignment: Alignment.centerRight,
+              child: Text(
+                value,
+                textAlign: TextAlign.right,
+                style: SwissTheme.mono(
+                  size: 11.5,
+                  weight: FontWeight.w700,
+                  color: SwissColors.inkPrimary,
+                ),
+              ),
             ),
           ),
         ],
@@ -1144,21 +1604,37 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
     );
   }
 
-  Widget _buildStickyBottomBar(ProductModel p, bool isOwnProduct) {
+  Widget _buildStickyBottomBar(
+    ProductModel p,
+    bool isOwnProduct,
+    double screenWidth,
+  ) {
     final bool inCart = widget.appState.isInCart(p.id);
     final bool available = p.isAvailable;
+    final bool isWideBar = screenWidth >= 840;
 
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+      padding: EdgeInsets.symmetric(
+        horizontal: isWideBar ? 24 : 16,
+        vertical: 12,
+      ),
       decoration: const BoxDecoration(
         color: SwissColors.canvasPure,
         border: Border(top: BorderSide(color: SwissColors.borderHairline)),
+        boxShadow: [
+          BoxShadow(
+            color: Color(0x12000000),
+            blurRadius: 12,
+            offset: Offset(0, -3),
+          ),
+        ],
       ),
       child: SafeArea(
         top: false,
         child: Center(
+          heightFactor: 1.0,
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 1080),
+            constraints: const BoxConstraints(maxWidth: 1120),
             child: isOwnProduct
                 ? Row(
                     children: [
@@ -1186,7 +1662,8 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                             ScaffoldMessenger.of(context).showSnackBar(
                               SnackBar(
                                 content: Text(
-                                    'Iklan "${p.namaBarang}" telah dihapus.'),
+                                  'Iklan "${p.namaBarang}" telah dihapus.',
+                                ),
                               ),
                             );
                           },
@@ -1206,66 +1683,242 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                         ),
                     ],
                   )
-                : Row(
-                    children: [
-                      IconButton(
-                        onPressed: _handleChatSeller,
-                        tooltip: 'Chat Penjual',
-                        style: IconButton.styleFrom(
-                          side: const BorderSide(
-                              color: SwissColors.controlBorder),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                        ),
-                        icon: const Icon(
-                          Icons.chat_bubble_outline,
-                          size: 19,
-                          color: SwissColors.inkPrimary,
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      OutlinedButton.icon(
-                        onPressed: available ? _handleAddToCart : null,
-                        icon: Icon(
-                          inCart
-                              ? Icons.shopping_cart_checkout
-                              : Icons.add_shopping_cart_outlined,
-                          size: 17,
-                        ),
-                        label: Text(inCart ? 'Di Keranjang' : '+ Keranjang'),
-                        style: OutlinedButton.styleFrom(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 14,
-                            vertical: 13,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: ElevatedButton.icon(
-                          onPressed: available ? _handleBuyNowCheckout : null,
-                          icon:
-                              const Icon(Icons.shopping_bag_outlined, size: 17),
-                          label: Text(
-                            available ? 'Pesan Sekarang' : 'Stok Habis',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: SwissTheme.display(
-                              size: 13,
-                              weight: FontWeight.w700,
-                              color: available
-                                  ? Colors.white
-                                  : SwissColors.zinc600,
+                : isWideBar
+                    ? Row(
+                        crossAxisAlignment: CrossAxisAlignment.center,
+                        children: [
+                          Expanded(
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  _deliveryMethod == 'antar_admin'
+                                      ? 'Estimasi Total (Termasuk Kurir & Rekber)'
+                                      : 'Estimasi Total (COD Kampus + Rekber)',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: SwissTheme.sans(
+                                    size: 11,
+                                    color: SwissColors.inkMuted,
+                                  ),
+                                ),
+                                Text(
+                                  SwissTheme.formatRupiah(_total),
+                                  style: SwissTheme.display(
+                                    size: 18,
+                                    weight: FontWeight.w900,
+                                    color: SwissColors.rauschCoral,
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
-                          style: ElevatedButton.styleFrom(
-                            padding: const EdgeInsets.symmetric(vertical: 13),
+                          const SizedBox(width: 12),
+                          SizedBox(
+                            height: 48,
+                            child: OutlinedButton.icon(
+                              onPressed: _handleChatSeller,
+                              icon: const Icon(
+                                Icons.chat_bubble_outline,
+                                size: 17,
+                              ),
+                              label: Text(
+                                'Chat Penjual',
+                                maxLines: 1,
+                                softWrap: false,
+                                style: SwissTheme.display(
+                                  size: 13,
+                                  weight: FontWeight.w700,
+                                  color: SwissColors.inkPrimary,
+                                ),
+                              ),
+                              style: OutlinedButton.styleFrom(
+                                fixedSize: const Size.fromHeight(48),
+                                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 16,
+                                ),
+                              ),
+                            ),
                           ),
-                        ),
+                          const SizedBox(width: 10),
+                          SizedBox(
+                            width: 188,
+                            height: 48,
+                            child: OutlinedButton.icon(
+                              onPressed: available ? _handleAddToCart : null,
+                              icon: Icon(
+                                inCart
+                                    ? Icons.shopping_cart_checkout
+                                    : Icons.add_shopping_cart_outlined,
+                                size: 17,
+                              ),
+                              label: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: Text(
+                                  inCart ? 'Di Keranjang' : '+ Keranjang',
+                                  maxLines: 1,
+                                  softWrap: false,
+                                  style: SwissTheme.display(
+                                    size: 13,
+                                    weight: FontWeight.w700,
+                                    color: available
+                                        ? SwissColors.inkPrimary
+                                        : SwissColors.zinc500,
+                                  ),
+                                ),
+                              ),
+                              style: OutlinedButton.styleFrom(
+                                fixedSize: const Size(188, 48),
+                                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 14,
+                                ),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          SizedBox(
+                            width: 188,
+                            height: 48,
+                            child: ElevatedButton.icon(
+                              onPressed:
+                                  available ? _handleBuyNowCheckout : null,
+                              icon: const Icon(
+                                Icons.shopping_bag_outlined,
+                                size: 17,
+                              ),
+                              label: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: Text(
+                                  available ? 'Pesan Sekarang' : 'Stok Habis',
+                                  maxLines: 1,
+                                  softWrap: false,
+                                  style: SwissTheme.display(
+                                    size: 13,
+                                    weight: FontWeight.w700,
+                                    color: available
+                                        ? Colors.white
+                                        : SwissColors.zinc600,
+                                  ),
+                                ),
+                              ),
+                              style: ElevatedButton.styleFrom(
+                                fixedSize: const Size(188, 48),
+                                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 14,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      )
+                    : Row(
+                        crossAxisAlignment: CrossAxisAlignment.center,
+                        children: [
+                          SizedBox(
+                            width: 46,
+                            height: 46,
+                            child: IconButton(
+                              onPressed: _handleChatSeller,
+                              tooltip: 'Chat Penjual',
+                              style: IconButton.styleFrom(
+                                fixedSize: const Size(46, 46),
+                                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                                padding: EdgeInsets.zero,
+                                side: const BorderSide(
+                                  color: SwissColors.controlBorder,
+                                ),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(10),
+                                ),
+                              ),
+                              icon: const Icon(
+                                Icons.chat_bubble_outline,
+                                size: 19,
+                                color: SwissColors.inkPrimary,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: SizedBox(
+                              height: 46,
+                              child: OutlinedButton.icon(
+                                onPressed: available ? _handleAddToCart : null,
+                                icon: Icon(
+                                  inCart
+                                      ? Icons.shopping_cart_checkout
+                                      : Icons.add_shopping_cart_outlined,
+                                  size: 17,
+                                ),
+                                label: FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: Text(
+                                    inCart ? 'Di Keranjang' : '+ Keranjang',
+                                    maxLines: 1,
+                                    softWrap: false,
+                                    style: SwissTheme.display(
+                                      size: 13,
+                                      weight: FontWeight.w700,
+                                      color: available
+                                          ? SwissColors.inkPrimary
+                                          : SwissColors.zinc500,
+                                    ),
+                                  ),
+                                ),
+                                style: OutlinedButton.styleFrom(
+                                  fixedSize: const Size.fromHeight(46),
+                                  tapTargetSize:
+                                      MaterialTapTargetSize.shrinkWrap,
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 10,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: SizedBox(
+                              height: 46,
+                              child: ElevatedButton.icon(
+                                onPressed:
+                                    available ? _handleBuyNowCheckout : null,
+                                icon: const Icon(
+                                  Icons.shopping_bag_outlined,
+                                  size: 17,
+                                ),
+                                label: FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: Text(
+                                    available ? 'Pesan Sekarang' : 'Stok Habis',
+                                    maxLines: 1,
+                                    softWrap: false,
+                                    style: SwissTheme.display(
+                                      size: 13,
+                                      weight: FontWeight.w700,
+                                      color: available
+                                          ? Colors.white
+                                          : SwissColors.zinc600,
+                                    ),
+                                  ),
+                                ),
+                                style: ElevatedButton.styleFrom(
+                                  fixedSize: const Size.fromHeight(46),
+                                  tapTargetSize:
+                                      MaterialTapTargetSize.shrinkWrap,
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 10,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
-                    ],
-                  ),
           ),
         ),
       ),

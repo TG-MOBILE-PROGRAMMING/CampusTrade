@@ -389,4 +389,76 @@ void main() {
       }
     }
   });
+
+  testWidgets(
+      'ProductDetailScreen: responsive zero-overflow across phone/tablet/desktop, delivery toggle, and image zoom',
+      (tester) async {
+    final state = CampusTradeState();
+    final product = state.products.first;
+
+    for (final size in [
+      const Size(375, 812),
+      const Size(768, 1024),
+      const Size(1280, 900),
+    ]) {
+      tester.view.physicalSize = size;
+      tester.view.devicePixelRatio = 1.0;
+      await tester.pumpWidget(
+        MediaQuery(
+          data: MediaQueryData(
+            size: size,
+            textScaler: const TextScaler.linear(1.5),
+          ),
+          child: MaterialApp(
+            theme: SwissTheme.lightTheme,
+            home: ProductDetailScreen(appState: state, product: product),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+
+      final cartBtnRect = tester.getRect(
+        find.ancestor(
+          of: find.text('+ Keranjang'),
+          matching: find.byType(OutlinedButton),
+        ),
+      );
+      final orderBtnRect = tester.getRect(
+        find.ancestor(
+          of: find.text('Pesan Sekarang'),
+          matching: find.byType(ElevatedButton),
+        ),
+      );
+      expect(cartBtnRect.height, closeTo(orderBtnRect.height, 0.5));
+      expect(cartBtnRect.width, closeTo(orderBtnRect.width, 0.5));
+    }
+
+    // Verify image zoom preview opens and closes cleanly on desktop
+    tester.view.physicalSize = const Size(1280, 900);
+    tester.view.devicePixelRatio = 1.0;
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: SwissTheme.lightTheme,
+        home: ProductDetailScreen(appState: state, product: product),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Perbesar'));
+    await tester.pumpAndSettle();
+    expect(find.byType(InteractiveViewer), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Tutup pratinjau'));
+    await tester.pumpAndSettle();
+    expect(find.byType(InteractiveViewer), findsNothing);
+
+    // Verify delivery method toggle updates estimated total
+    await tester.tap(find.text('Diantar Kurir Mahasiswa ke Kos'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Termasuk Kurir'), findsOneWidget);
+
+    tester.view.resetPhysicalSize();
+    tester.view.resetDevicePixelRatio();
+  });
 }
