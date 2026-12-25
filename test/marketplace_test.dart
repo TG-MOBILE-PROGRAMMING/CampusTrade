@@ -273,31 +273,57 @@ void main() {
     expect(find.text('CampusTrade'), findsWidgets);
     expect(find.text('ANTREAN TINDAKAN PRIORITAS ADMIN'), findsOneWidget);
 
-    // Test sidebar collapse & expand
+    // Test sidebar collapse & expand without any horizontal overflow
     await tester.tap(find.byTooltip('Ringkas bilah navigasi'));
     await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
     await tester.tap(find.byTooltip('Perluas bilah navigasi'));
     await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
 
     // Open Transaksi & Rekber tab -> Audit & Process Rekber page
     await tester.tap(find.text('Transaksi & Rekber'));
     await tester.pumpAndSettle();
     expect(find.text('KELOLA TRANSAKSI CHECKOUT & REKBER'), findsOneWidget);
 
-    await tester.tap(find.text('Audit & Detail Rekber').first);
+    final auditBtn = find.text('Audit & Detail Rekber').first;
+    await tester.ensureVisible(auditBtn);
+    await tester.pumpAndSettle();
+    await tester.tap(auditBtn);
     await tester.pumpAndSettle();
     expect(find.textContaining('Audit & Proses Rekber'), findsOneWidget);
+    expect(tester.takeException(), isNull);
 
-    await tester.tap(find.text('Setujui Pembayaran & Jadwalkan Serah Terima'));
+    final approvePayBtn =
+        find.text('Setujui Pembayaran & Jadwalkan Serah Terima');
+    await tester.ensureVisible(approvePayBtn);
+    await tester.pumpAndSettle();
+    await tester.tap(approvePayBtn);
     await tester.pumpAndSettle();
     expect(newOrder.status, 'dijadwalkan');
 
-    await tester.tap(find.text(
-        'Konfirmasi Serah Terima Selesai & Cairkan Dana ke Penjual'));
+    final finishOrderBtn = find.text(
+        'Konfirmasi Serah Terima Selesai & Cairkan Dana ke Penjual');
+    await tester.ensureVisible(finishOrderBtn);
+    await tester.pumpAndSettle();
+    await tester.tap(finishOrderBtn);
     await tester.pumpAndSettle();
     expect(newOrder.status, 'selesai');
 
     await tester.tap(find.byTooltip('Kembali ke Daftar Transaksi'));
+    await tester.pumpAndSettle();
+
+    // Open Inventaris & QC Barang -> Inspect product editor symmetry
+    await tester.tap(find.text('Inventaris & QC Barang'));
+    await tester.pumpAndSettle();
+    final inspectProdBtn = find.text('Inspeksi QC & Edit').first;
+    await tester.ensureVisible(inspectProdBtn);
+    await tester.pumpAndSettle();
+    await tester.tap(inspectProdBtn);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Inspeksi QC & Edit Barang'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await tester.tap(find.byTooltip('Kembali ke Daftar Barang'));
     await tester.pumpAndSettle();
 
     // Open Verifikasi KTM & User -> Approve pending user @fajar_pratama
@@ -306,24 +332,34 @@ void main() {
     final pendingStudent =
         state.users.firstWhere((u) => u.username == 'fajar_pratama');
     expect(pendingStudent.statusVerifikasi, 'pending');
-    await tester.tap(find.text('Inspeksi KTM').first);
+    final inspectKtmBtn = find.text('Inspeksi KTM').first;
+    await tester.ensureVisible(inspectKtmBtn);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Validasi & Setujui KTM Mahasiswa'));
+    await tester.tap(inspectKtmBtn);
+    await tester.pumpAndSettle();
+    final approveKtmBtn = find.text('Validasi & Setujui KTM Mahasiswa');
+    await tester.ensureVisible(approveKtmBtn);
+    await tester.pumpAndSettle();
+    await tester.tap(approveKtmBtn);
     await tester.pumpAndSettle();
     expect(pendingStudent.statusVerifikasi, 'approved');
 
-    // Open Tarif Fee & Ongkir -> Update Rekber bank name
+    // Open Tarif Fee & Ongkir -> Update Rekber bank settings
     await tester.tap(find.text('Tarif Fee & Ongkir'));
     await tester.pumpAndSettle();
     expect(find.text('PARAMETER TRANSAKSI CHECKOUT & REKBER'), findsOneWidget);
-    await tester.tap(find.text('Simpan Semua Parameter'));
+    final saveParamBtn = find.text('Simpan Semua Parameter');
+    await tester.ensureVisible(saveParamBtn);
+    await tester.pumpAndSettle();
+    await tester.tap(saveParamBtn);
     await tester.pumpAndSettle();
 
-    // 4. Responsive resilience across all 6 Admin tabs on mobile (375px), tablet (768px), desktop (1280px)
+    // 4. Responsive resilience across all 6 Admin tabs on mobile (375px), tablet (768px), desktop (1280px), ultrawide (1920px)
     for (final size in [
       const Size(375, 812),
       const Size(768, 1024),
       const Size(1280, 900),
+      const Size(1920, 1080),
     ]) {
       tester.view.physicalSize = size;
       tester.view.devicePixelRatio = 1.0;

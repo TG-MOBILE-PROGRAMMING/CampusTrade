@@ -80,12 +80,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
         child: SingleChildScrollView(
           physics: const BouncingScrollPhysics(),
           padding: EdgeInsets.symmetric(
-            horizontal: isDesktop
-                ? ((screenWidth - 760) / 2).clamp(24.0, 260.0)
-                : 16,
-            vertical: 16,
+            horizontal: isDesktop ? 24 : 16,
+            vertical: 18,
           ),
-          child: user == null ? _buildGuestView() : _buildLoggedInView(user),
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 780),
+              child: user == null ? _buildGuestView() : _buildLoggedInView(user),
+            ),
+          ),
         ),
       ),
     );

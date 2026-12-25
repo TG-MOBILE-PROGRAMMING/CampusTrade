@@ -103,14 +103,18 @@ class _OrdersScreenState extends State<OrdersScreen> {
                         : ListView.builder(
                             physics: const BouncingScrollPhysics(),
                             padding: EdgeInsets.symmetric(
-                              horizontal: isDesktop
-                                  ? ((screenWidth - 780) / 2).clamp(24.0, 260.0)
-                                  : 16,
-                              vertical: 16,
+                              horizontal: isDesktop ? 24 : 16,
+                              vertical: 18,
                             ),
                             itemCount: filteredOrders.length,
                             itemBuilder: (context, index) {
-                              return _buildOrderCard(filteredOrders[index]);
+                              return Center(
+                                child: ConstrainedBox(
+                                  constraints:
+                                      const BoxConstraints(maxWidth: 840),
+                                  child: _buildOrderCard(filteredOrders[index]),
+                                ),
+                              );
                             },
                           ),
                   ),
@@ -198,47 +202,52 @@ class _OrdersScreenState extends State<OrdersScreen> {
 
     return Container(
       color: SwissColors.canvasPure,
-      padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
-      child: Column(
-        children: [
-          Container(
-            padding: const EdgeInsets.all(4),
-            decoration: BoxDecoration(
-              color: const Color(0xFFE2E8F0),
-              borderRadius: BorderRadius.circular(10),
-            ),
-            child: Row(
-              children: [
-                Expanded(
-                  child: _buildRoleSegment(
-                    'buyer',
-                    'Pembelian Saya ($buyCount)',
-                  ),
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 840),
+          child: Column(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(4),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFE2E8F0),
+                  borderRadius: BorderRadius.circular(10),
                 ),
-                Expanded(
-                  child: _buildRoleSegment(
-                    'seller',
-                    'Penjualan Masuk ($sellCount)',
-                  ),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: _buildRoleSegment(
+                        'buyer',
+                        'Pembelian Saya ($buyCount)',
+                      ),
+                    ),
+                    Expanded(
+                      child: _buildRoleSegment(
+                        'seller',
+                        'Penjualan Masuk ($sellCount)',
+                      ),
+                    ),
+                  ],
                 ),
-              ],
-            ),
+              ),
+              const SizedBox(height: 10),
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  children: [
+                    _buildFilterChip('Semua', 'all'),
+                    _buildFilterChip('Menunggu Bayar', 'menunggu_pembayaran'),
+                    _buildFilterChip('Verifikasi Admin', 'diproses'),
+                    _buildFilterChip('Dijadwalkan', 'dijadwalkan'),
+                    _buildFilterChip('Selesai', 'selesai'),
+                    _buildFilterChip('Dibatalkan', 'dibatalkan'),
+                  ],
+                ),
+              ),
+            ],
           ),
-          const SizedBox(height: 10),
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Row(
-              children: [
-                _buildFilterChip('Semua', 'all'),
-                _buildFilterChip('Menunggu Bayar', 'menunggu_pembayaran'),
-                _buildFilterChip('Verifikasi Admin', 'diproses'),
-                _buildFilterChip('Dijadwalkan', 'dijadwalkan'),
-                _buildFilterChip('Selesai', 'selesai'),
-                _buildFilterChip('Dibatalkan', 'dibatalkan'),
-              ],
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }

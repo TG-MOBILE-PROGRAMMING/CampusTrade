@@ -597,33 +597,83 @@ class SwissFormRow extends StatelessWidget {
     required this.first,
     required this.second,
     this.spacing = 12.0,
-    this.breakpoint = 540.0,
+    this.breakpoint = 620.0,
   });
 
   @override
   Widget build(BuildContext context) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        if (constraints.maxWidth >= breakpoint) {
-          return Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(child: first),
-              SizedBox(width: spacing),
-              Expanded(child: second),
-            ],
-          );
-        }
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            first,
-            SizedBox(height: spacing),
-            second,
-          ],
+    final double screenWidth = MediaQuery.sizeOf(context).width;
+    final double textScale = MediaQuery.textScalerOf(context).scale(1.0);
+    if (screenWidth / textScale >= breakpoint) {
+      return Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(child: first),
+          SizedBox(width: spacing),
+          Expanded(child: second),
+        ],
+      );
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        first,
+        SizedBox(height: spacing),
+        second,
+      ],
+    );
+  }
+}
+
+/// Baris tombol aksi dengan lebar dan tinggi yang sama persis.
+/// Otomatis bertumpuk penuh lebar pada layar sempit atau perbesaran teks tinggi.
+class SwissSymmetricActions extends StatelessWidget {
+  final List<Widget> children;
+  final double spacing;
+  final double minItemWidth;
+
+  const SwissSymmetricActions({
+    super.key,
+    required this.children,
+    this.spacing = 10.0,
+    this.minItemWidth = 210.0,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    if (children.isEmpty) return const SizedBox.shrink();
+    if (children.length == 1) {
+      return SizedBox(width: double.infinity, child: children.first);
+    }
+
+    final double screenWidth = MediaQuery.sizeOf(context).width;
+    final double textScale = MediaQuery.textScalerOf(context).scale(1.0);
+    final double effectiveWidth = (screenWidth - 72) / textScale;
+    final bool asRow = effectiveWidth / children.length >= minItemWidth;
+
+    final List<Widget> items = [];
+    for (int i = 0; i < children.length; i++) {
+      items.add(asRow ? Expanded(child: children[i]) : children[i]);
+      if (i < children.length - 1) {
+        items.add(
+          asRow ? SizedBox(width: spacing) : SizedBox(height: spacing),
         );
-      },
+      }
+    }
+
+    if (asRow) {
+      return IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: items,
+        ),
+      );
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: items,
     );
   }
 }

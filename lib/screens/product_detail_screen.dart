@@ -283,24 +283,27 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
         child: SingleChildScrollView(
           physics: const BouncingScrollPhysics(),
           padding: EdgeInsets.symmetric(
-            horizontal: isDesktop
-                ? ((screenWidth - 980) / 2).clamp(24.0, 240.0)
-                : 16,
-            vertical: 16,
+            horizontal: isDesktop ? 24 : 16,
+            vertical: 18,
           ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              if (!widget.appState.isLoggedIn) ...[
-                _buildGuestNoticeBanner(),
-                const SizedBox(height: 14),
-              ],
-              if (!p.isAvailable) ...[
-                _buildUnavailableBanner(p),
-                const SizedBox(height: 14),
-              ],
-              isDesktop ? _buildDesktopLayout(p) : _buildMobileLayout(p),
-            ],
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 1080),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (!widget.appState.isLoggedIn) ...[
+                    _buildGuestNoticeBanner(),
+                    const SizedBox(height: 16),
+                  ],
+                  if (!p.isAvailable) ...[
+                    _buildUnavailableBanner(p),
+                    const SizedBox(height: 16),
+                  ],
+                  isDesktop ? _buildDesktopLayout(p) : _buildMobileLayout(p),
+                ],
+              ),
+            ),
           ),
         ),
       ),
@@ -400,9 +403,8 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Expanded(
-          flex: 5,
           child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               _buildImageHero(p),
               const SizedBox(height: 16),
@@ -416,9 +418,8 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
         ),
         const SizedBox(width: 24),
         Expanded(
-          flex: 6,
           child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               _buildPriceAndTitle(p),
               const SizedBox(height: 16),
@@ -1148,118 +1149,125 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
     final bool available = p.isAvailable;
 
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
       decoration: const BoxDecoration(
         color: SwissColors.canvasPure,
         border: Border(top: BorderSide(color: SwissColors.borderHairline)),
       ),
       child: SafeArea(
         top: false,
-        child: isOwnProduct
-            ? Row(
-                children: [
-                  const Icon(
-                    Icons.storefront_outlined,
-                    size: 18,
-                    color: SwissColors.inkSecondary,
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      'Ini adalah iklan barang milik Anda sendiri.',
-                      style: SwissTheme.sans(
-                        size: 12,
-                        weight: FontWeight.w600,
-                        color: SwissColors.inkPrimary,
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 1080),
+            child: isOwnProduct
+                ? Row(
+                    children: [
+                      const Icon(
+                        Icons.storefront_outlined,
+                        size: 18,
+                        color: SwissColors.inkSecondary,
                       ),
-                    ),
-                  ),
-                  if (!p.terjual)
-                    OutlinedButton.icon(
-                      onPressed: () {
-                        widget.appState.deleteProduct(p.id);
-                        Navigator.of(context).pop();
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            content:
-                                Text('Iklan "${p.namaBarang}" telah dihapus.'),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          'Ini adalah iklan barang milik Anda sendiri.',
+                          style: SwissTheme.sans(
+                            size: 12,
+                            weight: FontWeight.w600,
+                            color: SwissColors.inkPrimary,
                           ),
-                        );
-                      },
-                      icon: const Icon(
-                        Icons.delete_outline,
-                        size: 16,
-                        color: SwissColors.dangerRose,
-                      ),
-                      label: Text(
-                        'Tarik Iklan',
-                        style: SwissTheme.sans(
-                          size: 12,
-                          weight: FontWeight.w700,
-                          color: SwissColors.dangerRose,
                         ),
                       ),
-                    ),
-                ],
-              )
-            : Row(
-                children: [
-                  IconButton(
-                    onPressed: _handleChatSeller,
-                    tooltip: 'Chat Penjual',
-                    style: IconButton.styleFrom(
-                      side: const BorderSide(color: SwissColors.controlBorder),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                    ),
-                    icon: const Icon(
-                      Icons.chat_bubble_outline,
-                      size: 19,
-                      color: SwissColors.inkPrimary,
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  OutlinedButton.icon(
-                    onPressed: available ? _handleAddToCart : null,
-                    icon: Icon(
-                      inCart
-                          ? Icons.shopping_cart_checkout
-                          : Icons.add_shopping_cart_outlined,
-                      size: 17,
-                    ),
-                    label: Text(inCart ? 'Di Keranjang' : '+ Keranjang'),
-                    style: OutlinedButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 13,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: ElevatedButton.icon(
-                      onPressed: available ? _handleBuyNowCheckout : null,
-                      icon: const Icon(Icons.shopping_bag_outlined, size: 17),
-                      label: Text(
-                        available ? 'Pesan Sekarang' : 'Stok Habis',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: SwissTheme.display(
-                          size: 13,
-                          weight: FontWeight.w700,
-                          color: available
-                              ? Colors.white
-                              : SwissColors.zinc600,
+                      if (!p.terjual)
+                        OutlinedButton.icon(
+                          onPressed: () {
+                            widget.appState.deleteProduct(p.id);
+                            Navigator.of(context).pop();
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text(
+                                    'Iklan "${p.namaBarang}" telah dihapus.'),
+                              ),
+                            );
+                          },
+                          icon: const Icon(
+                            Icons.delete_outline,
+                            size: 16,
+                            color: SwissColors.dangerRose,
+                          ),
+                          label: Text(
+                            'Tarik Iklan',
+                            style: SwissTheme.sans(
+                              size: 12,
+                              weight: FontWeight.w700,
+                              color: SwissColors.dangerRose,
+                            ),
+                          ),
+                        ),
+                    ],
+                  )
+                : Row(
+                    children: [
+                      IconButton(
+                        onPressed: _handleChatSeller,
+                        tooltip: 'Chat Penjual',
+                        style: IconButton.styleFrom(
+                          side: const BorderSide(
+                              color: SwissColors.controlBorder),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                        ),
+                        icon: const Icon(
+                          Icons.chat_bubble_outline,
+                          size: 19,
+                          color: SwissColors.inkPrimary,
                         ),
                       ),
-                      style: ElevatedButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(vertical: 13),
+                      const SizedBox(width: 8),
+                      OutlinedButton.icon(
+                        onPressed: available ? _handleAddToCart : null,
+                        icon: Icon(
+                          inCart
+                              ? Icons.shopping_cart_checkout
+                              : Icons.add_shopping_cart_outlined,
+                          size: 17,
+                        ),
+                        label: Text(inCart ? 'Di Keranjang' : '+ Keranjang'),
+                        style: OutlinedButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 13,
+                          ),
+                        ),
                       ),
-                    ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: ElevatedButton.icon(
+                          onPressed: available ? _handleBuyNowCheckout : null,
+                          icon:
+                              const Icon(Icons.shopping_bag_outlined, size: 17),
+                          label: Text(
+                            available ? 'Pesan Sekarang' : 'Stok Habis',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: SwissTheme.display(
+                              size: 13,
+                              weight: FontWeight.w700,
+                              color: available
+                                  ? Colors.white
+                                  : SwissColors.zinc600,
+                            ),
+                          ),
+                          style: ElevatedButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(vertical: 13),
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
-                ],
-              ),
+          ),
+        ),
       ),
     );
   }

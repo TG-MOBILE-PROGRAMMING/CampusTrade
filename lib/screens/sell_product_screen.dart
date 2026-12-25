@@ -227,12 +227,20 @@ class _SellProductScreenState extends State<SellProductScreen> {
               ),
               child: SafeArea(
                 top: false,
-                child: ElevatedButton.icon(
-                  onPressed: _submitForm,
-                  icon: const Icon(Icons.cloud_upload_outlined, size: 19),
-                  label: const Text('Ajukan Iklan ke Kurasi QC'),
-                  style: ElevatedButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(vertical: 14),
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 780),
+                    child: SizedBox(
+                      width: double.infinity,
+                      child: ElevatedButton.icon(
+                        onPressed: _submitForm,
+                        icon: const Icon(Icons.cloud_upload_outlined, size: 19),
+                        label: const Text('Ajukan Iklan ke Kurasi QC'),
+                        style: ElevatedButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(vertical: 14),
+                        ),
+                      ),
+                    ),
                   ),
                 ),
               ),
@@ -244,12 +252,13 @@ class _SellProductScreenState extends State<SellProductScreen> {
             : SingleChildScrollView(
                 physics: const BouncingScrollPhysics(),
                 padding: EdgeInsets.symmetric(
-                  horizontal: isDesktop
-                      ? ((screenWidth - 760) / 2).clamp(24.0, 260.0)
-                      : 16,
-                  vertical: 16,
+                  horizontal: isDesktop ? 24 : 16,
+                  vertical: 18,
                 ),
-                child: Form(
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 780),
+                    child: Form(
                   key: _formKey,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -568,6 +577,8 @@ class _SellProductScreenState extends State<SellProductScreen> {
                       ),
                       const SizedBox(height: 28),
                     ],
+                  ),
+                ),
                   ),
                 ),
               ),
