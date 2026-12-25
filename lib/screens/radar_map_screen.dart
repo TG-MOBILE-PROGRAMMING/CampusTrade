@@ -63,68 +63,71 @@ class _RadarMapScreenState extends State<RadarMapScreen> {
         child: SingleChildScrollView(
           physics: const BouncingScrollPhysics(),
           padding: EdgeInsets.symmetric(
-            horizontal: isDesktop
-                ? ((screenWidth - 840) / 2).clamp(24.0, 260.0)
-                : 16,
-            vertical: 16,
+            horizontal: isDesktop ? 24 : 16,
+            vertical: 18,
           ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              _buildRadiusSelector(currentRadius),
-              const SizedBox(height: 16),
-              GeospatialRadarMap(
-                height: isDesktop ? 380 : 280,
-                codSpots: spots,
-                products: nearbyProducts,
-                selectedRadiusKm: currentRadius,
-                onSelectProduct: (product) {
-                  Navigator.of(context).push(
-                    MaterialPageRoute(
-                      builder: (_) => ProductDetailScreen(
-                        appState: widget.appState,
-                        product: product,
-                      ),
-                    ),
-                  );
-                },
-              ),
-              const SizedBox(height: 16),
-              _buildCodSpotsList(spots),
-              const SizedBox(height: 20),
-              Text(
-                'BARANG KOS TERSEDIA DI AREA INI (${nearbyProducts.length} UNIT)',
-                style: SwissTheme.mono(
-                  size: 11,
-                  weight: FontWeight.w700,
-                  color: SwissColors.inkPrimary,
-                ),
-              ),
-              const SizedBox(height: 12),
-              if (nearbyProducts.isEmpty)
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.all(24),
-                  decoration: BoxDecoration(
-                    color: SwissColors.canvasPure,
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: SwissColors.borderHairline),
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 880),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  _buildRadiusSelector(currentRadius),
+                  const SizedBox(height: 16),
+                  GeospatialRadarMap(
+                    height: isDesktop ? 380 : 280,
+                    codSpots: spots,
+                    products: nearbyProducts,
+                    selectedRadiusKm: currentRadius,
+                    onSelectProduct: (product) {
+                      Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (_) => ProductDetailScreen(
+                            appState: widget.appState,
+                            product: product,
+                          ),
+                        ),
+                      );
+                    },
                   ),
-                  child: Center(
-                    child: Text(
-                      'Belum ada barang tersedia pada radius ini. Perluas filter jarak ke 2 KM atau Semua Radius.',
-                      textAlign: TextAlign.center,
-                      style: SwissTheme.sans(
-                        size: 12,
-                        color: SwissColors.inkSecondary,
-                      ),
+                  const SizedBox(height: 16),
+                  _buildCodSpotsList(spots),
+                  const SizedBox(height: 20),
+                  Text(
+                    'BARANG KOS TERSEDIA DI AREA INI (${nearbyProducts.length} UNIT)',
+                    style: SwissTheme.mono(
+                      size: 11,
+                      weight: FontWeight.w700,
+                      color: SwissColors.inkPrimary,
                     ),
                   ),
-                )
-              else
-                ...nearbyProducts.take(8).map(_buildProductRow),
-              const SizedBox(height: 28),
-            ],
+                  const SizedBox(height: 12),
+                  if (nearbyProducts.isEmpty)
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(24),
+                      decoration: BoxDecoration(
+                        color: SwissColors.canvasPure,
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(color: SwissColors.borderHairline),
+                      ),
+                      child: Center(
+                        child: Text(
+                          'Belum ada barang tersedia pada radius ini. Perluas filter jarak ke 2 KM atau Semua Radius.',
+                          textAlign: TextAlign.center,
+                          style: SwissTheme.sans(
+                            size: 12,
+                            color: SwissColors.inkSecondary,
+                          ),
+                        ),
+                      ),
+                    )
+                  else
+                    ...nearbyProducts.take(8).map(_buildProductRow),
+                  const SizedBox(height: 28),
+                ],
+              ),
+            ),
           ),
         ),
       ),

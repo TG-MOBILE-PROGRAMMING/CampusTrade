@@ -852,24 +852,62 @@ class _CatalogScreenState extends State<CatalogScreen> {
   }
 
   Widget _buildTrustHighlightRow(bool isDesktop) {
+    final double textScale = MediaQuery.textScalerOf(context).scale(1.0);
+    final bool useFourCols = isDesktop && textScale <= 1.25;
+
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       decoration: BoxDecoration(
         color: SwissColors.canvasPure,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: SwissColors.borderHairline),
       ),
-      child: isDesktop
-          ? Wrap(
-              alignment: WrapAlignment.spaceAround,
-              spacing: 18,
-              runSpacing: 10,
+      child: useFourCols
+          ? Row(
               children: [
-                _buildTrustItem(Icons.verified, 'Penjual Terverifikasi KTM'),
-                _buildTrustItem(Icons.security, 'Checkout Rekber Transparan'),
-                _buildTrustItem(Icons.place, 'COD Kampus UPI YPTK Rp 0'),
-                _buildTrustItem(Icons.delivery_dining, 'Kurir Antar Kos Lubeg'),
+                Expanded(
+                  child: Center(
+                    child: _buildTrustItem(
+                      Icons.verified,
+                      'Penjual Terverifikasi KTM',
+                      flexible: true,
+                    ),
+                  ),
+                ),
+                Container(
+                    width: 1, height: 18, color: SwissColors.borderHairline),
+                Expanded(
+                  child: Center(
+                    child: _buildTrustItem(
+                      Icons.security,
+                      'Checkout Rekber Transparan',
+                      flexible: true,
+                    ),
+                  ),
+                ),
+                Container(
+                    width: 1, height: 18, color: SwissColors.borderHairline),
+                Expanded(
+                  child: Center(
+                    child: _buildTrustItem(
+                      Icons.place,
+                      'COD Kampus UPI YPTK Rp 0',
+                      flexible: true,
+                    ),
+                  ),
+                ),
+                Container(
+                    width: 1, height: 18, color: SwissColors.borderHairline),
+                Expanded(
+                  child: Center(
+                    child: _buildTrustItem(
+                      Icons.delivery_dining,
+                      'Kurir Antar Kos Lubeg',
+                      flexible: true,
+                    ),
+                  ),
+                ),
               ],
             )
           : SingleChildScrollView(
@@ -889,20 +927,23 @@ class _CatalogScreenState extends State<CatalogScreen> {
     );
   }
 
-  Widget _buildTrustItem(IconData icon, String text) {
+  Widget _buildTrustItem(IconData icon, String text, {bool flexible = false}) {
+    final textWidget = Text(
+      text,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: SwissTheme.sans(
+        size: 11.5,
+        weight: FontWeight.w600,
+        color: SwissColors.inkPrimary,
+      ),
+    );
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
         Icon(icon, size: 16, color: SwissColors.verifiedEmerald),
         const SizedBox(width: 6),
-        Text(
-          text,
-          style: SwissTheme.sans(
-            size: 11.5,
-            weight: FontWeight.w600,
-            color: SwissColors.inkPrimary,
-          ),
-        ),
+        if (flexible) Flexible(child: textWidget) else textWidget,
       ],
     );
   }
@@ -1112,8 +1153,8 @@ class _CatalogScreenState extends State<CatalogScreen> {
 
     return SwissResponsiveGrid(
       crossAxisCount: crossAxisCount,
-      spacing: 12,
-      runSpacing: 12,
+      spacing: 14,
+      runSpacing: 14,
       children: products.map(_buildProductCard).toList(),
     );
   }
@@ -1127,11 +1168,12 @@ class _CatalogScreenState extends State<CatalogScreen> {
     return Container(
       decoration: BoxDecoration(
         color: SwissColors.canvasPure,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(16),
         border: Border.all(color: SwissColors.borderHairline),
       ),
       clipBehavior: Clip.antiAlias,
       child: Column(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           InkWell(
@@ -1149,7 +1191,7 @@ class _CatalogScreenState extends State<CatalogScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 AspectRatio(
-                  aspectRatio: 1.2,
+                  aspectRatio: 1.25,
                   child: Stack(
                     fit: StackFit.expand,
                     children: [
@@ -1216,7 +1258,7 @@ class _CatalogScreenState extends State<CatalogScreen> {
                   ),
                 ),
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(11, 10, 11, 8),
+                  padding: const EdgeInsets.fromLTRB(12, 11, 12, 10),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -1292,19 +1334,19 @@ class _CatalogScreenState extends State<CatalogScreen> {
             ),
           ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(10, 0, 10, 10),
+            padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
             child: isOwn
                 ? Container(
-                    height: 38,
+                    constraints: const BoxConstraints(minHeight: 44),
                     alignment: Alignment.center,
                     decoration: BoxDecoration(
                       color: const Color(0xFFF1F5F9),
-                      borderRadius: BorderRadius.circular(8),
+                      borderRadius: BorderRadius.circular(10),
                     ),
                     child: Text(
                       'Iklan Barang Anda',
                       style: SwissTheme.sans(
-                        size: 11,
+                        size: 11.5,
                         weight: FontWeight.w700,
                         color: SwissColors.inkSecondary,
                       ),
@@ -1313,10 +1355,10 @@ class _CatalogScreenState extends State<CatalogScreen> {
                 : OutlinedButton.icon(
                     onPressed: () => _handleQuickAddToCart(p),
                     style: OutlinedButton.styleFrom(
-                      minimumSize: const Size.fromHeight(40),
+                      minimumSize: const Size.fromHeight(44),
                       padding: const EdgeInsets.symmetric(horizontal: 8),
                       shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(8),
+                        borderRadius: BorderRadius.circular(10),
                       ),
                     ),
                     icon: Icon(

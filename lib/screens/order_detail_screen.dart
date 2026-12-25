@@ -233,36 +233,39 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
         child: SingleChildScrollView(
           physics: const BouncingScrollPhysics(),
           padding: EdgeInsets.symmetric(
-            horizontal: isDesktop
-                ? ((screenWidth - 820) / 2).clamp(24.0, 260.0)
-                : 16,
-            vertical: 16,
+            horizontal: isDesktop ? 24 : 16,
+            vertical: 18,
           ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              if (widget.fromCheckout) ...[
-                _buildCheckoutSuccessBanner(order),
-                const SizedBox(height: 16),
-              ],
-              _buildStatusProgressCard(order),
-              const SizedBox(height: 16),
-              if (order.status == 'menunggu_pembayaran' && isBuyer) ...[
-                _buildPaymentInstructionCard(order),
-                const SizedBox(height: 16),
-              ],
-              _buildProductAndCostCard(order, product),
-              const SizedBox(height: 16),
-              _buildDeliveryDetailsCard(order),
-              const SizedBox(height: 16),
-              _buildActionButtonsCard(
-                order: order,
-                product: product,
-                canComplete: canComplete,
-                canCancel: canCancel,
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 840),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (widget.fromCheckout) ...[
+                    _buildCheckoutSuccessBanner(order),
+                    const SizedBox(height: 16),
+                  ],
+                  _buildStatusProgressCard(order),
+                  const SizedBox(height: 16),
+                  if (order.status == 'menunggu_pembayaran' && isBuyer) ...[
+                    _buildPaymentInstructionCard(order),
+                    const SizedBox(height: 16),
+                  ],
+                  _buildProductAndCostCard(order, product),
+                  const SizedBox(height: 16),
+                  _buildDeliveryDetailsCard(order),
+                  const SizedBox(height: 16),
+                  _buildActionButtonsCard(
+                    order: order,
+                    product: product,
+                    canComplete: canComplete,
+                    canCancel: canCancel,
+                  ),
+                  const SizedBox(height: 28),
+                ],
               ),
-              const SizedBox(height: 28),
-            ],
+            ),
           ),
         ),
       ),

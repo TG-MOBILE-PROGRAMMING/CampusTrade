@@ -198,14 +198,15 @@ class _AuthScreenState extends State<AuthScreen> {
         child: SingleChildScrollView(
           physics: const BouncingScrollPhysics(),
           padding: EdgeInsets.symmetric(
-            horizontal: isDesktop
-                ? ((screenWidth - 520) / 2).clamp(24.0, 420.0)
-                : 20,
+            horizontal: isDesktop ? 24 : 20,
             vertical: 24,
           ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 520),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
               _buildBrandHeader(),
               const SizedBox(height: 18),
               if (widget.redirectReason != null &&
@@ -321,7 +322,9 @@ class _AuthScreenState extends State<AuthScreen> {
               ),
               const SizedBox(height: 20),
               if (_tab == 'login') _buildDemoLoginBox(),
-            ],
+                ],
+              ),
+            ),
           ),
         ),
       ),

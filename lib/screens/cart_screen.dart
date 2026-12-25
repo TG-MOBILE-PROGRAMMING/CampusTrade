@@ -123,32 +123,35 @@ class _CartScreenState extends State<CartScreen> {
                 : SingleChildScrollView(
                     physics: const BouncingScrollPhysics(),
                     padding: EdgeInsets.symmetric(
-                      horizontal: isDesktop
-                          ? ((screenWidth - 1080) / 2).clamp(24.0, 240.0)
-                          : (isTablet ? 24 : 16),
-                      vertical: 16,
+                      horizontal: isDesktop || isTablet ? 24 : 16,
+                      vertical: 18,
                     ),
-                    child: isDesktop
-                        ? Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Expanded(
-                                flex: 7,
-                                child: _buildCartItemsColumn(cartItems),
-                              ),
-                              const SizedBox(width: 24),
-                              Expanded(
-                                flex: 4,
-                                child: _buildDesktopSummaryCard(
-                                  selectedProducts,
-                                  subtotalBarang,
-                                  subtotalFee,
-                                  estimasiTotalAwal,
-                                ),
-                              ),
-                            ],
-                          )
-                        : _buildCartItemsColumn(cartItems),
+                    child: Center(
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 1080),
+                        child: isDesktop
+                            ? Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Expanded(
+                                    flex: 3,
+                                    child: _buildCartItemsColumn(cartItems),
+                                  ),
+                                  const SizedBox(width: 24),
+                                  Expanded(
+                                    flex: 2,
+                                    child: _buildDesktopSummaryCard(
+                                      selectedProducts,
+                                      subtotalBarang,
+                                      subtotalFee,
+                                      estimasiTotalAwal,
+                                    ),
+                                  ),
+                                ],
+                              )
+                            : _buildCartItemsColumn(cartItems),
+                      ),
+                    ),
                   ),
       ),
     );

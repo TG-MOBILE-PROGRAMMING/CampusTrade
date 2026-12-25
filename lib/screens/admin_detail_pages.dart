@@ -147,13 +147,9 @@ class _AdminOrderProcessPageState extends State<AdminOrderProcessPage> {
               )
             : SafeArea(
                 top: false,
-                child: SingleChildScrollView(
-                  padding: EdgeInsets.symmetric(
-                    horizontal: isDesktop
-                        ? ((screenWidth - 960) / 2).clamp(24.0, 260.0)
-                        : 16,
-                    vertical: 20,
-                  ),
+                child: _adminCenteredScrollBody(
+                  isDesktop: isDesktop,
+                  maxWidth: 960,
                   child: _buildBody(order, isDesktop),
                 ),
               ),
@@ -230,27 +226,21 @@ class _AdminOrderProcessPageState extends State<AdminOrderProcessPage> {
         ),
         const SizedBox(height: 16),
 
-        // 2. Escrow Accounting & Item Breakdown
+        // 2. Escrow Accounting & Item Breakdown (Symmetric 50/50 Equal Height)
         isDesktop
-            ? Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
+            ? SwissEqualHeightRow(
                 children: [
-                  Expanded(
-                    flex: 6,
-                    child: _buildPartiesAndProductCard(order, prod, buyer),
-                  ),
-                  const SizedBox(width: 16),
-                  Expanded(
-                    flex: 5,
-                    child: _buildEscrowAccountingCard(
-                      order,
-                      sellerNetPayout,
-                      platformRevenue,
-                    ),
+                  _buildPartiesAndProductCard(order, prod, buyer),
+                  _buildEscrowAccountingCard(
+                    order,
+                    sellerNetPayout,
+                    platformRevenue,
+                    stretchBottom: true,
                   ),
                 ],
               )
             : Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   _buildPartiesAndProductCard(order, prod, buyer),
                   const SizedBox(height: 16),
@@ -258,6 +248,7 @@ class _AdminOrderProcessPageState extends State<AdminOrderProcessPage> {
                     order,
                     sellerNetPayout,
                     platformRevenue,
+                    stretchBottom: false,
                   ),
                 ],
               ),
@@ -288,17 +279,19 @@ class _AdminOrderProcessPageState extends State<AdminOrderProcessPage> {
                 ),
               ),
               const SizedBox(height: 12),
-              SwissFormRow(
-                first: OutlinedButton.icon(
-                  onPressed: () => _copyBuyerMessage(order, prod),
-                  icon: const Icon(Icons.person_outline, size: 17),
-                  label: const Text('Salin Pesan ke Pembeli'),
-                ),
-                second: OutlinedButton.icon(
-                  onPressed: () => _copySellerMessage(order, prod),
-                  icon: const Icon(Icons.storefront_outlined, size: 17),
-                  label: const Text('Salin Pesan ke Penjual'),
-                ),
+              SwissSymmetricActions(
+                children: [
+                  OutlinedButton.icon(
+                    onPressed: () => _copyBuyerMessage(order, prod),
+                    icon: const Icon(Icons.person_outline, size: 17),
+                    label: const Text('Salin Pesan ke Pembeli'),
+                  ),
+                  OutlinedButton.icon(
+                    onPressed: () => _copySellerMessage(order, prod),
+                    icon: const Icon(Icons.storefront_outlined, size: 17),
+                    label: const Text('Salin Pesan ke Penjual'),
+                  ),
+                ],
               ),
             ],
           ),
@@ -399,8 +392,9 @@ class _AdminOrderProcessPageState extends State<AdminOrderProcessPage> {
   Widget _buildEscrowAccountingCard(
     OrderModel order,
     int sellerNetPayout,
-    int platformRevenue,
-  ) {
+    int platformRevenue, {
+    required bool stretchBottom,
+  }) {
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
@@ -409,7 +403,7 @@ class _AdminOrderProcessPageState extends State<AdminOrderProcessPage> {
         border: Border.all(color: SwissColors.adminHairline),
       ),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
             'PEMBUKUAN DANA REKBER (ESCROW)',
@@ -439,28 +433,37 @@ class _AdminOrderProcessPageState extends State<AdminOrderProcessPage> {
             '3. Alokasi Ongkir Kurir Kos',
             SwissTheme.formatRupiah(order.ongkir),
           ),
-          const Divider(height: 20, color: SwissColors.adminHairline),
-          Wrap(
-            alignment: WrapAlignment.spaceBetween,
-            spacing: 8,
-            runSpacing: 4,
-            children: [
-              Text(
-                'Total Dana Masuk Rekber',
-                style: SwissTheme.display(
-                  size: 13.5,
-                  color: SwissColors.adminTextHigh,
+          if (stretchBottom) const Spacer() else const SizedBox(height: 12),
+          Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: SwissColors.adminVoid,
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(color: SwissColors.adminHairline),
+            ),
+            child: Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 8,
+              runSpacing: 4,
+              children: [
+                Text(
+                  'Total Dana Masuk Rekber',
+                  style: SwissTheme.display(
+                    size: 13.5,
+                    color: SwissColors.adminTextHigh,
+                  ),
                 ),
-              ),
-              Text(
-                SwissTheme.formatRupiah(order.totalBayar),
-                style: SwissTheme.display(
-                  size: 16,
-                  weight: FontWeight.w900,
-                  color: SwissColors.adminTextEmerald,
+                Text(
+                  SwissTheme.formatRupiah(order.totalBayar),
+                  style: SwissTheme.display(
+                    size: 16,
+                    weight: FontWeight.w900,
+                    color: SwissColors.adminTextEmerald,
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ],
       ),
@@ -763,13 +766,9 @@ class _AdminProductEditorPageState extends State<AdminProductEditorPage> {
         ),
         body: SafeArea(
           top: false,
-          child: SingleChildScrollView(
-            padding: EdgeInsets.symmetric(
-              horizontal: isDesktop
-                  ? ((screenWidth - 820) / 2).clamp(24.0, 260.0)
-                  : 16,
-              vertical: 20,
-            ),
+          child: _adminCenteredScrollBody(
+            isDesktop: isDesktop,
+            maxWidth: 880,
             child: Form(
               key: _formKey,
               child: Column(
@@ -777,7 +776,7 @@ class _AdminProductEditorPageState extends State<AdminProductEditorPage> {
                 children: [
                   // Quick QC Decision Card
                   Container(
-                    padding: const EdgeInsets.all(16),
+                    padding: const EdgeInsets.all(18),
                     decoration: BoxDecoration(
                       color: SwissColors.adminPanel,
                       borderRadius: BorderRadius.circular(12),
@@ -834,38 +833,40 @@ class _AdminProductEditorPageState extends State<AdminProductEditorPage> {
                           ],
                         ),
                         const SizedBox(height: 14),
-                        Wrap(
-                          spacing: 10,
-                          runSpacing: 10,
-                          children: [
-                            if (_status != 'approved')
-                              ElevatedButton.icon(
-                                onPressed: () {
-                                  widget.appState.approveProduct(p.id);
-                                  Navigator.of(context).pop();
-                                },
-                                style: ElevatedButton.styleFrom(
-                                  backgroundColor: SwissColors.verifiedEmerald,
+                        if (_status != 'approved' ||
+                            (!_showRejectBox && _status != 'rejected'))
+                          SwissSymmetricActions(
+                            children: [
+                              if (_status != 'approved')
+                                ElevatedButton.icon(
+                                  onPressed: () {
+                                    widget.appState.approveProduct(p.id);
+                                    Navigator.of(context).pop();
+                                  },
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor:
+                                        SwissColors.verifiedEmerald,
+                                  ),
+                                  icon: const Icon(Icons.check_circle_outline,
+                                      size: 17),
+                                  label:
+                                      const Text('Setujui Tayang di Katalog'),
                                 ),
-                                icon: const Icon(Icons.check_circle_outline,
-                                    size: 17),
-                                label: const Text('Setujui Tayang di Katalog'),
-                              ),
-                            if (!_showRejectBox && _status != 'rejected')
-                              OutlinedButton.icon(
-                                onPressed: () =>
-                                    setState(() => _showRejectBox = true),
-                                style: OutlinedButton.styleFrom(
-                                  foregroundColor: SwissColors.adminTextRose,
-                                  side: const BorderSide(
-                                      color: SwissColors.adminTextRose),
+                              if (!_showRejectBox && _status != 'rejected')
+                                OutlinedButton.icon(
+                                  onPressed: () =>
+                                      setState(() => _showRejectBox = true),
+                                  style: OutlinedButton.styleFrom(
+                                    foregroundColor: SwissColors.adminTextRose,
+                                    side: const BorderSide(
+                                        color: SwissColors.adminTextRose),
+                                  ),
+                                  icon: const Icon(Icons.cancel_outlined,
+                                      size: 17),
+                                  label: const Text('Tolak Kurasi QC'),
                                 ),
-                                icon:
-                                    const Icon(Icons.cancel_outlined, size: 17),
-                                label: const Text('Tolak Kurasi QC'),
-                              ),
-                          ],
-                        ),
+                            ],
+                          ),
                         if (_showRejectBox) ...[
                           const SizedBox(height: 12),
                           _darkFieldLabel('Catatan Alasan Penolakan QC *'),
@@ -879,14 +880,13 @@ class _AdminProductEditorPageState extends State<AdminProductEditorPage> {
                             ),
                           ),
                           const SizedBox(height: 10),
-                          Row(
+                          SwissSymmetricActions(
                             children: [
                               OutlinedButton(
                                 onPressed: () =>
                                     setState(() => _showRejectBox = false),
                                 child: const Text('Batal'),
                               ),
-                              const SizedBox(width: 10),
                               ElevatedButton(
                                 onPressed: () {
                                   widget.appState.rejectProduct(
@@ -1176,13 +1176,9 @@ class _AdminKtmInspectionPageState extends State<AdminKtmInspectionPage> {
         ),
         body: SafeArea(
           top: false,
-          child: SingleChildScrollView(
-            padding: EdgeInsets.symmetric(
-              horizontal: isDesktop
-                  ? ((screenWidth - 680) / 2).clamp(24.0, 320.0)
-                  : 16,
-              vertical: 20,
-            ),
+          child: _adminCenteredScrollBody(
+            isDesktop: isDesktop,
+            maxWidth: 760,
             child: Container(
               padding: const EdgeInsets.all(20),
               decoration: BoxDecoration(
@@ -1492,13 +1488,9 @@ class _AdminUserFormPageState extends State<AdminUserFormPage> {
         ),
         body: SafeArea(
           top: false,
-          child: SingleChildScrollView(
-            padding: EdgeInsets.symmetric(
-              horizontal: isDesktop
-                  ? ((screenWidth - 680) / 2).clamp(24.0, 320.0)
-                  : 16,
-              vertical: 20,
-            ),
+          child: _adminCenteredScrollBody(
+            isDesktop: isDesktop,
+            maxWidth: 760,
             child: Container(
               padding: const EdgeInsets.all(20),
               decoration: BoxDecoration(
@@ -1822,13 +1814,9 @@ class _AdminCodSpotFormPageState extends State<AdminCodSpotFormPage> {
         ),
         body: SafeArea(
           top: false,
-          child: SingleChildScrollView(
-            padding: EdgeInsets.symmetric(
-              horizontal: isDesktop
-                  ? ((screenWidth - 720) / 2).clamp(24.0, 300.0)
-                  : 16,
-              vertical: 20,
-            ),
+          child: _adminCenteredScrollBody(
+            isDesktop: isDesktop,
+            maxWidth: 760,
             child: Container(
               padding: const EdgeInsets.all(20),
               decoration: BoxDecoration(
@@ -1986,6 +1974,25 @@ class _AdminCodSpotFormPageState extends State<AdminCodSpotFormPage> {
       ),
     );
   }
+}
+
+Widget _adminCenteredScrollBody({
+  required bool isDesktop,
+  required double maxWidth,
+  required Widget child,
+}) {
+  return SingleChildScrollView(
+    padding: EdgeInsets.symmetric(
+      horizontal: isDesktop ? 24 : 16,
+      vertical: 20,
+    ),
+    child: Center(
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxWidth: maxWidth),
+        child: child,
+      ),
+    ),
+  );
 }
 
 Widget _darkFieldLabel(String text) {
