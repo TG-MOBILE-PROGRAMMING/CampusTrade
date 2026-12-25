@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../models/models.dart';
 import '../state/app_state.dart';
+import '../theme/swiss_motion.dart';
 import '../theme/swiss_theme.dart';
 import '../widgets/product_image_box.dart';
 import 'auth_screen.dart';
@@ -31,6 +32,9 @@ class _CatalogScreenState extends State<CatalogScreen> {
   final ScrollController _scrollController = ScrollController();
   final PageController _bannerController = PageController();
   int _activeBannerIndex = 0;
+  int _lastNavIndex = 0;
+  int _tabDirection = 0;
+  bool _isTopBarElevated = false;
 
   static const List<Map<String, dynamic>> _categories = [
     {'name': 'Semua', 'label': 'Semua Unit', 'icon': Icons.apps},
@@ -72,13 +76,28 @@ class _CatalogScreenState extends State<CatalogScreen> {
   void initState() {
     super.initState();
     _searchController.text = widget.appState.searchKeyword;
+    _lastNavIndex = widget.appState.catalogTabIndex;
+    _scrollController.addListener(_handleScrollElevation);
     widget.appState.addListener(_onStateChanged);
+  }
+
+  void _handleScrollElevation() {
+    if (!_scrollController.hasClients) return;
+    final bool elevated = _scrollController.offset > 6.0;
+    if (elevated != _isTopBarElevated && mounted) {
+      setState(() => _isTopBarElevated = elevated);
+    }
   }
 
   void _onStateChanged() {
     if (mounted) {
       if (_searchController.text != widget.appState.searchKeyword) {
         _searchController.text = widget.appState.searchKeyword;
+      }
+      final int current = widget.appState.catalogTabIndex;
+      if (current != _lastNavIndex) {
+        _tabDirection = current > _lastNavIndex ? 1 : -1;
+        _lastNavIndex = current;
       }
       setState(() {});
     }
@@ -87,6 +106,7 @@ class _CatalogScreenState extends State<CatalogScreen> {
   @override
   void dispose() {
     widget.appState.removeListener(_onStateChanged);
+    _scrollController.removeListener(_handleScrollElevation);
     _searchController.dispose();
     _scrollController.dispose();
     _bannerController.dispose();
@@ -102,7 +122,8 @@ class _CatalogScreenState extends State<CatalogScreen> {
   Future<bool> _requireLogin(String reason) async {
     if (widget.appState.isLoggedIn) return true;
     final bool? ok = await Navigator.of(context).push<bool>(
-      MaterialPageRoute(
+      SwissPageRoute(
+        style: SwissRouteStyle.slideUp,
         builder: (_) => AuthScreen(
           appState: widget.appState,
           redirectReason: reason,
@@ -119,7 +140,7 @@ class _CatalogScreenState extends State<CatalogScreen> {
     );
     if (!ok || !mounted) return;
     Navigator.of(context).push(
-      MaterialPageRoute(
+      SwissPageRoute(
         builder: (_) => CartScreen(appState: widget.appState),
       ),
     );
@@ -149,7 +170,7 @@ class _CatalogScreenState extends State<CatalogScreen> {
 
     if (widget.appState.isInCart(p.id)) {
       Navigator.of(context).push(
-        MaterialPageRoute(
+        SwissPageRoute(
           builder: (_) => CartScreen(appState: widget.appState),
         ),
       );
@@ -176,7 +197,7 @@ class _CatalogScreenState extends State<CatalogScreen> {
           textColor: Colors.white,
           onPressed: () {
             Navigator.of(context).push(
-              MaterialPageRoute(
+              SwissPageRoute(
                 builder: (_) => CartScreen(appState: widget.appState),
               ),
             );
@@ -214,7 +235,8 @@ class _CatalogScreenState extends State<CatalogScreen> {
       );
     } else {
       Navigator.of(context).push(
-        MaterialPageRoute(
+        SwissPageRoute(
+          style: SwissRouteStyle.slideUp,
           builder: (_) => SellProductScreen(appState: widget.appState),
         ),
       );
@@ -234,85 +256,84 @@ class _CatalogScreenState extends State<CatalogScreen> {
     final double screenWidth = MediaQuery.of(context).size.width;
     final bool isDesktop = screenWidth >= 960;
 
+    Widget activeBody;
     if (_currentNavIndex == 1) {
-      return Scaffold(
-        backgroundColor: SwissColors.canvasWarm,
-        bottomNavigationBar: isDesktop ? null : _buildMobileBottomNav(),
-        body: RadarMapScreen(
-          appState: widget.appState,
-          onBackToCatalog: () => _setNavIndex(0),
-        ),
+      activeBody = RadarMapScreen(
+        appState: widget.appState,
+        onBackToCatalog: () => _setNavIndex(0),
       );
     } else if (_currentNavIndex == 3) {
-      return Scaffold(
-        backgroundColor: SwissColors.canvasWarm,
-        bottomNavigationBar: isDesktop ? null : _buildMobileBottomNav(),
-        body: OrdersScreen(
-          appState: widget.appState,
-          onBackToCatalog: () => _setNavIndex(0),
-        ),
+      activeBody = OrdersScreen(
+        appState: widget.appState,
+        onBackToCatalog: () => _setNavIndex(0),
       );
     } else if (_currentNavIndex == 4) {
-      return Scaffold(
-        backgroundColor: SwissColors.canvasWarm,
-        bottomNavigationBar: isDesktop ? null : _buildMobileBottomNav(),
-        body: ProfileScreen(
-          appState: widget.appState,
-          onBackToCatalog: () => _setNavIndex(0),
-        ),
+      activeBody = ProfileScreen(
+        appState: widget.appState,
+        onBackToCatalog: () => _setNavIndex(0),
       );
+    } else {
+      activeBody = _buildCatalogHomeBody(screenWidth, isDesktop);
     }
 
     return Scaffold(
       backgroundColor: SwissColors.canvasWarm,
       bottomNavigationBar: isDesktop ? null : _buildMobileBottomNav(),
-      body: SafeArea(
-        top: true,
-        bottom: !isDesktop,
-        child: Column(
-          children: [
-            _buildMarketplaceTopBar(screenWidth),
-            Expanded(
-              child: SingleChildScrollView(
-                controller: _scrollController,
-                physics: const BouncingScrollPhysics(),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    _buildSessionStatusBanner(),
-                    Center(
-                      child: ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 1200),
-                        child: Padding(
-                          padding: EdgeInsets.symmetric(
-                            horizontal: isDesktop ? 24 : 16,
-                            vertical: 14,
-                          ),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              _buildPromoCarousel(screenWidth),
-                              const SizedBox(height: 16),
-                              _buildTrustHighlightRow(isDesktop),
-                              const SizedBox(height: 18),
-                              _buildCategorySelector(),
-                              const SizedBox(height: 16),
-                              _buildFilterAndSortRow(screenWidth),
-                              const SizedBox(height: 16),
-                              _buildProductGrid(screenWidth),
-                              const SizedBox(height: 28),
-                              _buildCampusFooter(),
-                            ],
-                          ),
+      body: SwissTabSwitcher(
+        tabKey: _currentNavIndex,
+        direction: _tabDirection,
+        child: activeBody,
+      ),
+    );
+  }
+
+  Widget _buildCatalogHomeBody(double screenWidth, bool isDesktop) {
+    return SafeArea(
+      top: true,
+      bottom: !isDesktop,
+      child: Column(
+        children: [
+          _buildMarketplaceTopBar(screenWidth),
+          Expanded(
+            child: SingleChildScrollView(
+              controller: _scrollController,
+              physics: const BouncingScrollPhysics(),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  _buildSessionStatusBanner(),
+                  Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 1200),
+                      child: Padding(
+                        padding: EdgeInsets.symmetric(
+                          horizontal: isDesktop ? 24 : 16,
+                          vertical: 14,
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            _buildPromoCarousel(screenWidth),
+                            const SizedBox(height: 16),
+                            _buildTrustHighlightRow(isDesktop),
+                            const SizedBox(height: 18),
+                            _buildCategorySelector(),
+                            const SizedBox(height: 16),
+                            _buildFilterAndSortRow(screenWidth),
+                            const SizedBox(height: 16),
+                            _buildProductGrid(screenWidth),
+                            const SizedBox(height: 28),
+                            _buildCampusFooter(),
+                          ],
                         ),
                       ),
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
@@ -330,14 +351,27 @@ class _CatalogScreenState extends State<CatalogScreen> {
         .where((o) => o.status != 'selesai' && o.status != 'dibatalkan')
         .length;
 
-    return Container(
+    return AnimatedContainer(
+      duration: SwissMotion.duration(context, SwissMotion.fast),
+      curve: SwissMotion.curveOut,
       padding: EdgeInsets.symmetric(
         horizontal: isDesktop ? 24 : 14,
         vertical: 10,
       ),
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         color: SwissColors.canvasPure,
-        border: Border(bottom: BorderSide(color: SwissColors.borderHairline)),
+        border: const Border(
+          bottom: BorderSide(color: SwissColors.borderHairline),
+        ),
+        boxShadow: _isTopBarElevated
+            ? [
+                BoxShadow(
+                  color: SwissColors.inkPrimary.withValues(alpha: 0.06),
+                  blurRadius: 12,
+                  offset: const Offset(0, 4),
+                ),
+              ]
+            : const [],
       ),
       child: Center(
         child: ConstrainedBox(
@@ -548,14 +582,9 @@ class _CatalogScreenState extends State<CatalogScreen> {
                   IconButton(
                     tooltip: 'Keranjang Belanja',
                     onPressed: _handleOpenCart,
-                    icon: Badge(
-                      isLabelVisible: cartCount > 0,
+                    icon: SwissAnimatedBadge(
+                      count: cartCount,
                       backgroundColor: SwissColors.rauschCoral,
-                      label: Text(
-                        '$cartCount',
-                        style:
-                            const TextStyle(fontSize: 10, color: Colors.white),
-                      ),
                       child: const Icon(
                         Icons.shopping_cart_outlined,
                         color: SwissColors.inkPrimary,
@@ -568,14 +597,9 @@ class _CatalogScreenState extends State<CatalogScreen> {
                   IconButton(
                     tooltip: 'Wishlist Disimpan',
                     onPressed: _handleOpenWishlist,
-                    icon: Badge(
-                      isLabelVisible: favCount > 0,
+                    icon: SwissAnimatedBadge(
+                      count: favCount,
                       backgroundColor: SwissColors.escrowIndigo,
-                      label: Text(
-                        '$favCount',
-                        style:
-                            const TextStyle(fontSize: 10, color: Colors.white),
-                      ),
                       child: const Icon(
                         Icons.favorite_border,
                         color: SwissColors.inkPrimary,
@@ -602,7 +626,7 @@ class _CatalogScreenState extends State<CatalogScreen> {
                       onPressed: () {
                         if (user == null) {
                           Navigator.of(context).push(
-                            MaterialPageRoute(
+                            SwissPageRoute(
                               builder: (_) =>
                                   AuthScreen(appState: widget.appState),
                             ),
@@ -829,20 +853,43 @@ class _CatalogScreenState extends State<CatalogScreen> {
           ),
           Positioned(
             bottom: 8,
-            right: 16,
+            right: 14,
             child: Row(
               children: List.generate(
                 _promoBanners.length,
-                (i) => Container(
-                  width: _activeBannerIndex == i ? 16 : 6,
-                  height: 6,
-                  margin: const EdgeInsets.only(left: 4),
-                  decoration: BoxDecoration(
-                    color:
-                        _activeBannerIndex == i ? Colors.white : Colors.white54,
-                    borderRadius: BorderRadius.circular(3),
-                  ),
-                ),
+                (i) {
+                  final bool isActive = _activeBannerIndex == i;
+                  return Semantics(
+                    button: true,
+                    label: 'Slide informasi ${i + 1} dari ${_promoBanners.length}',
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(6),
+                      onTap: () {
+                        _bannerController.animateToPage(
+                          i,
+                          duration: SwissMotion.duration(
+                              context, SwissMotion.page),
+                          curve: SwissMotion.curveOut,
+                        );
+                      },
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 3, vertical: 4),
+                        child: AnimatedContainer(
+                          duration: SwissMotion.duration(
+                              context, SwissMotion.normal),
+                          curve: SwissMotion.curveOut,
+                          width: isActive ? 20 : 6,
+                          height: 6,
+                          decoration: BoxDecoration(
+                            color: isActive ? Colors.white : Colors.white54,
+                            borderRadius: BorderRadius.circular(3),
+                          ),
+                        ),
+                      ),
+                    ),
+                  );
+                },
               ),
             ),
           ),
@@ -962,7 +1009,9 @@ class _CatalogScreenState extends State<CatalogScreen> {
             child: InkWell(
               onTap: () => widget.appState.setCategory(c['name']!),
               borderRadius: BorderRadius.circular(10),
-              child: Container(
+              child: AnimatedContainer(
+                duration: SwissMotion.duration(context, SwissMotion.fast),
+                curve: SwissMotion.curveOut,
                 constraints: const BoxConstraints(minHeight: 44),
                 padding:
                     const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
@@ -1151,11 +1200,21 @@ class _CatalogScreenState extends State<CatalogScreen> {
       crossAxisCount = 1;
     }
 
+    final String filterSig =
+        '${widget.appState.selectedCategory}_${widget.appState.selectedRadiusKm}_${widget.appState.sortOption}';
+
     return SwissResponsiveGrid(
       crossAxisCount: crossAxisCount,
       spacing: 14,
       runSpacing: 14,
-      children: products.map(_buildProductCard).toList(),
+      children: List.generate(products.length, (index) {
+        final ProductModel p = products[index];
+        return SwissStaggeredItem(
+          key: ValueKey<String>('${filterSig}_${p.id}'),
+          index: index,
+          child: _buildProductCard(p),
+        );
+      }),
     );
   }
 
@@ -1165,21 +1224,15 @@ class _CatalogScreenState extends State<CatalogScreen> {
     final bool isOwn = widget.appState.currentUser != null &&
         p.userId == widget.appState.currentUser!.id;
 
-    return Container(
-      decoration: BoxDecoration(
-        color: SwissColors.canvasPure,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: SwissColors.borderHairline),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: Column(
+    return SwissInteractiveCard(
+      builder: (context, isHovered) => Column(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           InkWell(
             onTap: () {
               Navigator.of(context).push(
-                MaterialPageRoute(
+                SwissPageRoute(
                   builder: (_) => ProductDetailScreen(
                     appState: widget.appState,
                     product: p,
@@ -1195,10 +1248,18 @@ class _CatalogScreenState extends State<CatalogScreen> {
                   child: Stack(
                     fit: StackFit.expand,
                     children: [
-                      ProductImageBox(
-                        imageUrl: p.foto,
-                        productName: p.namaBarang,
-                        category: p.kategori,
+                      ClipRect(
+                        child: Hero(
+                          tag: SwissMotion.productHeroTag(p.id),
+                          child: SwissHoverImageZoom(
+                            isHovered: isHovered,
+                            child: ProductImageBox(
+                              imageUrl: p.foto,
+                              productName: p.namaBarang,
+                              category: p.kategori,
+                            ),
+                          ),
+                        ),
                       ),
                       Positioned(
                         top: 8,
@@ -1243,12 +1304,9 @@ class _CatalogScreenState extends State<CatalogScreen> {
                             tooltip: isFav
                                 ? 'Hapus dari Wishlist'
                                 : 'Simpan ke Wishlist',
-                            icon: Icon(
-                              isFav ? Icons.favorite : Icons.favorite_border,
+                            icon: SwissAnimatedHeartIcon(
+                              isFavorite: isFav,
                               size: 18,
-                              color: isFav
-                                  ? SwissColors.rauschCoral
-                                  : SwissColors.inkPrimary,
                             ),
                             onPressed: () => _handleToggleFavoriteOnCard(p),
                           ),
@@ -1505,30 +1563,57 @@ class _CatalogScreenState extends State<CatalogScreen> {
     int badgeCount = 0,
   }) {
     final bool active = _currentNavIndex == index;
+    final Duration fast = SwissMotion.duration(context, SwissMotion.fast);
+    final bool reduce = SwissMotion.reduceMotion(context);
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(10),
+      borderRadius: BorderRadius.circular(12),
       child: ConstrainedBox(
         constraints: const BoxConstraints(minHeight: 48),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 4),
+        child: AnimatedContainer(
+          duration: fast,
+          curve: SwissMotion.curveOut,
+          margin: const EdgeInsets.symmetric(horizontal: 2, vertical: 2),
+          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+          decoration: BoxDecoration(
+            color: active
+                ? SwissColors.rauschCoral.withValues(alpha: 0.08)
+                : Colors.transparent,
+            borderRadius: BorderRadius.circular(12),
+          ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Badge(
-                isLabelVisible: badgeCount > 0,
-                backgroundColor: SwissColors.rauschCoral,
-                label: Text(
-                  '$badgeCount',
-                  style: const TextStyle(fontSize: 9, color: Colors.white),
+              AnimatedContainer(
+                duration: fast,
+                curve: SwissMotion.curveOut,
+                width: active ? 22 : 0,
+                height: 2.5,
+                margin: const EdgeInsets.only(bottom: 3),
+                decoration: BoxDecoration(
+                  color: SwissColors.rauschCoral,
+                  borderRadius: BorderRadius.circular(2),
                 ),
-                child: Icon(
-                  active ? selectedIcon : unselectedIcon,
-                  color: active
-                      ? SwissColors.rauschCoral
-                      : SwissColors.inkSecondary,
-                  size: 21,
+              ),
+              SwissAnimatedBadge(
+                count: badgeCount,
+                backgroundColor: SwissColors.rauschCoral,
+                child: AnimatedScale(
+                  scale: (!reduce && active) ? 1.08 : 1.0,
+                  duration: fast,
+                  curve: SwissMotion.curveOut,
+                  child: AnimatedSwitcher(
+                    duration: fast,
+                    child: Icon(
+                      active ? selectedIcon : unselectedIcon,
+                      key: ValueKey<bool>(active),
+                      color: active
+                          ? SwissColors.rauschCoral
+                          : SwissColors.inkSecondary,
+                      size: 21,
+                    ),
+                  ),
                 ),
               ),
               const SizedBox(height: 2),
@@ -1554,30 +1639,32 @@ class _CatalogScreenState extends State<CatalogScreen> {
   Widget _buildBottomSellButton() {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 4),
-      child: InkWell(
-        onTap: _handleSellAction,
-        borderRadius: BorderRadius.circular(12),
-        child: Container(
-          constraints: const BoxConstraints(minHeight: 44, minWidth: 48),
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-          decoration: BoxDecoration(
-            color: SwissColors.rauschCoral,
-            borderRadius: BorderRadius.circular(12),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Icon(Icons.add, color: Colors.white, size: 18),
-              const SizedBox(width: 2),
-              Text(
-                'Jual',
-                style: SwissTheme.display(
-                  size: 11.5,
-                  weight: FontWeight.w700,
-                  color: Colors.white,
+      child: SwissPressScale(
+        child: InkWell(
+          onTap: _handleSellAction,
+          borderRadius: BorderRadius.circular(12),
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 44, minWidth: 48),
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+            decoration: BoxDecoration(
+              color: SwissColors.rauschCoral,
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(Icons.add, color: Colors.white, size: 18),
+                const SizedBox(width: 2),
+                Text(
+                  'Jual',
+                  style: SwissTheme.display(
+                    size: 11.5,
+                    weight: FontWeight.w700,
+                    color: Colors.white,
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

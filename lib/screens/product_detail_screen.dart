@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../models/models.dart';
 import '../state/app_state.dart';
+import '../theme/swiss_motion.dart';
 import '../theme/swiss_theme.dart';
 import '../widgets/geospatial_map_widget.dart';
 import '../widgets/product_image_box.dart';
@@ -67,7 +68,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
     if (widget.appState.isLoggedIn) return true;
 
     final bool? loggedIn = await Navigator.of(context).push<bool>(
-      MaterialPageRoute(
+      SwissPageRoute(
         builder: (_) => AuthScreen(
           appState: widget.appState,
           redirectReason: reason,
@@ -102,7 +103,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
     );
     if (!ok || !mounted) return;
     Navigator.of(context).push(
-      MaterialPageRoute(
+      SwissPageRoute(
         builder: (_) => CartScreen(appState: widget.appState),
       ),
     );
@@ -117,7 +118,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
 
     if (widget.appState.isInCart(p.id)) {
       Navigator.of(context).push(
-        MaterialPageRoute(
+        SwissPageRoute(
           builder: (_) => CartScreen(appState: widget.appState),
         ),
       );
@@ -144,7 +145,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
           textColor: Colors.white,
           onPressed: () {
             Navigator.of(context).push(
-              MaterialPageRoute(
+              SwissPageRoute(
                 builder: (_) => CartScreen(appState: widget.appState),
               ),
             );
@@ -173,7 +174,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
     }
 
     Navigator.of(context).push(
-      MaterialPageRoute(
+      SwissPageRoute(
         builder: (_) => CheckoutScreen(
           appState: widget.appState,
           items: [p],
@@ -327,21 +328,17 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
         ),
         actions: [
           IconButton(
-            icon: Icon(
-              isFav ? Icons.favorite : Icons.favorite_border,
-              color: isFav ? SwissColors.rauschCoral : SwissColors.inkPrimary,
+            icon: SwissAnimatedHeartIcon(
+              isFavorite: isFav,
+              size: 22,
             ),
             tooltip: isFav ? 'Hapus dari Wishlist' : 'Simpan ke Wishlist',
             onPressed: _handleToggleFavorite,
           ),
           IconButton(
-            icon: Badge(
-              isLabelVisible: cartCount > 0,
+            icon: SwissAnimatedBadge(
+              count: cartCount,
               backgroundColor: SwissColors.rauschCoral,
-              label: Text(
-                '$cartCount',
-                style: const TextStyle(fontSize: 10, color: Colors.white),
-              ),
               child: const Icon(
                 Icons.shopping_cart_outlined,
                 color: SwissColors.inkPrimary,
@@ -566,12 +563,15 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
           child: Stack(
             fit: StackFit.expand,
             children: [
-              ProductImageBox(
-                imageUrl: p.foto,
-                productName: p.namaBarang,
-                category: p.kategori,
-                height: height,
-                iconSize: 48,
+              Hero(
+                tag: SwissMotion.productHeroTag(p.id),
+                child: ProductImageBox(
+                  imageUrl: p.foto,
+                  productName: p.namaBarang,
+                  category: p.kategori,
+                  height: height,
+                  iconSize: 48,
+                ),
               ),
               if (p.terjual)
                 Container(
@@ -1472,8 +1472,8 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                       ),
                     ),
                     const SizedBox(width: 8),
-                    Text(
-                      SwissTheme.formatRupiah(_total),
+                    SwissAnimatedRupiah(
+                      amount: _total,
                       style: SwissTheme.display(
                         size: 16.5,
                         weight: FontWeight.w900,
@@ -1499,14 +1499,17 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
     required Color trailingColor,
   }) {
     return Material(
-      color: selected ? SwissColors.emerald50 : SwissColors.canvasPure,
+      color: Colors.transparent,
       borderRadius: BorderRadius.circular(12),
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(12),
-        child: Container(
+        child: AnimatedContainer(
+          duration: SwissMotion.duration(context, SwissMotion.fast),
+          curve: SwissMotion.curveOut,
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
+            color: selected ? SwissColors.emerald50 : SwissColors.canvasPure,
             borderRadius: BorderRadius.circular(12),
             border: Border.all(
               color: selected

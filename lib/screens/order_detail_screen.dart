@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../models/models.dart';
 import '../state/app_state.dart';
+import '../theme/swiss_motion.dart';
 import '../theme/swiss_theme.dart';
 import '../widgets/product_image_box.dart';
 import 'orders_screen.dart';
@@ -274,52 +275,54 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
 
   Widget _buildCheckoutSuccessBanner(OrderModel order) {
     final int totalCreated = 1 + widget.additionalOrderIds.length;
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: SwissColors.emerald50,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-            color: SwissColors.verifiedEmerald.withValues(alpha: 0.45)),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Icon(
-            Icons.check_circle,
-            color: SwissColors.verifiedEmerald,
-            size: 24,
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  totalCreated > 1
-                      ? '$totalCreated Pesanan Berhasil Dibuat dari Checkout'
-                      : 'Pesanan ${order.kodeInvoice} Berhasil Dibuat',
-                  style: SwissTheme.display(
-                    size: 14,
-                    weight: FontWeight.w800,
-                    color: SwissColors.emerald900,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  order.status == 'menunggu_pembayaran'
-                      ? 'Selesaikan pembayaran Rekber sesuai instruksi di bawah agar Admin segera menjadwalkan pemeriksaan fisik barang.'
-                      : 'Pesanan tunai Pos Rekber telah tercatat dan menunggu penjadwalan serah terima di kampus.',
-                  style: SwissTheme.sans(
-                    size: 11.5,
-                    height: 1.4,
-                    color: SwissColors.emerald900,
-                  ),
-                ),
-              ],
+    return SwissSuccessReveal(
+      child: Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: SwissColors.emerald50,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(
+              color: SwissColors.verifiedEmerald.withValues(alpha: 0.45)),
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Icon(
+              Icons.check_circle,
+              color: SwissColors.verifiedEmerald,
+              size: 24,
             ),
-          ),
-        ],
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    totalCreated > 1
+                        ? '$totalCreated Pesanan Berhasil Dibuat dari Checkout'
+                        : 'Pesanan ${order.kodeInvoice} Berhasil Dibuat',
+                    style: SwissTheme.display(
+                      size: 14,
+                      weight: FontWeight.w800,
+                      color: SwissColors.emerald900,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    order.status == 'menunggu_pembayaran'
+                        ? 'Selesaikan pembayaran Rekber sesuai instruksi di bawah agar Admin segera menjadwalkan pemeriksaan fisik barang.'
+                        : 'Pesanan tunai Pos Rekber telah tercatat dan menunggu penjadwalan serah terima di kampus.',
+                    style: SwissTheme.sans(
+                      size: 11.5,
+                      height: 1.4,
+                      color: SwissColors.emerald900,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -390,14 +393,18 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
             Row(
               children: List.generate(labels.length, (i) {
                 final bool active = step >= i;
+                final Duration dur =
+                    SwissMotion.duration(context, SwissMotion.normal);
                 return Expanded(
                   child: Column(
                     children: [
                       Row(
                         children: [
                           Expanded(
-                            child: Container(
-                              height: 2,
+                            child: AnimatedContainer(
+                              duration: dur,
+                              curve: SwissMotion.curveOut,
+                              height: 2.5,
                               color: i == 0
                                   ? Colors.transparent
                                   : (step >= i
@@ -405,7 +412,9 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                                       : SwissColors.borderHairline),
                             ),
                           ),
-                          Container(
+                          AnimatedContainer(
+                            duration: dur,
+                            curve: SwissMotion.curveOut,
                             width: 24,
                             height: 24,
                             alignment: Alignment.center,
@@ -415,17 +424,24 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                                   : const Color(0xFFF1F5F9),
                               shape: BoxShape.circle,
                             ),
-                            child: Icon(
-                              active ? Icons.check : Icons.circle,
-                              size: active ? 14 : 7,
-                              color: active
-                                  ? Colors.white
-                                  : SwissColors.inkMuted,
+                            child: AnimatedSwitcher(
+                              duration: dur,
+                              switchInCurve: SwissMotion.curvePop,
+                              child: Icon(
+                                active ? Icons.check : Icons.circle,
+                                key: ValueKey<bool>(active),
+                                size: active ? 14 : 7,
+                                color: active
+                                    ? Colors.white
+                                    : SwissColors.inkMuted,
+                              ),
                             ),
                           ),
                           Expanded(
-                            child: Container(
-                              height: 2,
+                            child: AnimatedContainer(
+                              duration: dur,
+                              curve: SwissMotion.curveOut,
+                              height: 2.5,
                               color: i == labels.length - 1
                                   ? Colors.transparent
                                   : (step > i

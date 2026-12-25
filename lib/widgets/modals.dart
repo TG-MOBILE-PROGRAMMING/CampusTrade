@@ -6,6 +6,7 @@ import '../screens/checkout_screen.dart';
 import '../screens/product_detail_screen.dart';
 import '../screens/sell_product_screen.dart';
 import '../state/app_state.dart';
+import '../theme/swiss_motion.dart';
 
 /// ============================================================================
 /// NATIVE PAGE NAVIGATION HELPERS
@@ -17,7 +18,7 @@ void showProductDetailModal(
   ProductModel product,
 ) {
   Navigator.of(context).push(
-    MaterialPageRoute(
+    SwissPageRoute(
       builder: (_) => ProductDetailScreen(appState: appState, product: product),
     ),
   );
@@ -26,7 +27,8 @@ void showProductDetailModal(
 void showSellProductModal(BuildContext context, CampusTradeState appState) {
   if (!appState.isLoggedIn) {
     Navigator.of(context).push(
-      MaterialPageRoute(
+      SwissPageRoute(
+        style: SwissRouteStyle.slideUp,
         builder: (_) => AuthScreen(
           appState: appState,
           redirectReason:
@@ -37,7 +39,8 @@ void showSellProductModal(BuildContext context, CampusTradeState appState) {
     return;
   }
   Navigator.of(context).push(
-    MaterialPageRoute(
+    SwissPageRoute(
+      style: SwissRouteStyle.slideUp,
       builder: (_) => SellProductScreen(appState: appState),
     ),
   );
@@ -50,7 +53,8 @@ void showAuthModal(
   String? redirectReason,
 }) {
   Navigator.of(context).push(
-    MaterialPageRoute(
+    SwissPageRoute(
+      style: SwissRouteStyle.slideUp,
       builder: (_) => AuthScreen(
         appState: appState,
         initialTab: initialTab,
@@ -71,7 +75,7 @@ void openCartScreen(BuildContext context, CampusTradeState appState) {
     return;
   }
   Navigator.of(context).push(
-    MaterialPageRoute(
+    SwissPageRoute(
       builder: (_) => CartScreen(appState: appState),
     ),
   );
@@ -93,7 +97,7 @@ void openCheckoutScreen(
     return;
   }
   Navigator.of(context).push(
-    MaterialPageRoute(
+    SwissPageRoute(
       builder: (_) => CheckoutScreen(
         appState: appState,
         items: items,

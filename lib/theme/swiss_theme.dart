@@ -1,5 +1,6 @@
 import 'dart:ui' show PointMode;
 import 'package:flutter/material.dart';
+import 'swiss_motion.dart';
 
 /// ============================================================================
 /// SWISS EDITORIAL DESIGN SYSTEM FOR CAMPUSTRADE UPI YPTK PADANG
@@ -136,9 +137,21 @@ class SwissTheme {
     return SystemMouseCursors.click;
   });
 
+  static const PageTransitionsTheme _pageTransitionsTheme = PageTransitionsTheme(
+    builders: {
+      TargetPlatform.android: SwissPageTransitionsBuilder(),
+      TargetPlatform.iOS: SwissPageTransitionsBuilder(),
+      TargetPlatform.windows: SwissPageTransitionsBuilder(),
+      TargetPlatform.macOS: SwissPageTransitionsBuilder(),
+      TargetPlatform.linux: SwissPageTransitionsBuilder(),
+      TargetPlatform.fuchsia: SwissPageTransitionsBuilder(),
+    },
+  );
+
   static ThemeData get lightTheme {
     return ThemeData(
       useMaterial3: true,
+      pageTransitionsTheme: _pageTransitionsTheme,
       scaffoldBackgroundColor: SwissColors.canvasPure,
       focusColor: SwissColors.rauschCoral.withValues(alpha: 0.16),
       hoverColor: SwissColors.inkPrimary.withValues(alpha: 0.04),
@@ -278,6 +291,7 @@ class SwissTheme {
     return ThemeData(
       useMaterial3: true,
       brightness: Brightness.dark,
+      pageTransitionsTheme: _pageTransitionsTheme,
       scaffoldBackgroundColor: SwissColors.adminVoid,
       colorScheme: const ColorScheme.dark(
         primary: SwissColors.adminPrimaryBtn,
