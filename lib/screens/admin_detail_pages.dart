@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import '../models/models.dart';
 import '../state/app_state.dart';
 import '../theme/swiss_theme.dart';
 import '../widgets/geospatial_map_widget.dart';
 import '../widgets/product_image_box.dart';
+import 'chat_room_screen.dart';
 
 /// ============================================================================
 /// DEDICATED FULL-PAGE ADMIN WORKFLOW SCREENS (ZERO-MODAL CONSOLE ARCHITECTURE)
@@ -72,43 +72,53 @@ class _AdminOrderProcessPageState extends State<AdminOrderProcessPage> {
     super.dispose();
   }
 
-  void _copyBuyerMessage(OrderModel order, ProductModel? prod) {
+  void _openBuyerChat(OrderModel order, ProductModel? prod) {
+    if (order.buyerId == null) return;
     final String title = prod?.namaBarang ?? 'Barang #${order.productId}';
     final String loc = order.metodePenyerahan == 'antar_admin'
         ? 'Alamat Antar Kos: ${order.alamatAntar ?? '-'}'
         : 'Titik COD Kampus: ${order.titikCod}';
-    final String msg = 'Halo ${order.namaPenerima},\n'
-        'Tim Rekber CampusTrade mengonfirmasi pesanan ${order.kodeInvoice}:\n'
-        '- Barang: $title\n'
-        '- Status: ${order.statusLabel}\n'
-        '- $loc\n'
-        '- Jadwal: ${order.jadwalSerahTerima}\n'
-        '- Total Rekber: ${SwissTheme.formatRupiah(order.totalBayar)}';
-    Clipboard.setData(ClipboardData(text: msg));
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-            'Format koordinasi ke pembeli (${order.kontakPenerima}) disalin ke Clipboard.'),
+    final String draft = 'Halo ${order.namaPenerima}, '
+        'Tim Rekber mengonfirmasi ${order.kodeInvoice} ($title). '
+        'Status: ${order.statusLabel}. $loc. Jadwal: ${order.jadwalSerahTerima}.';
+    final ChatThreadModel? thread = widget.appState.openOrCreateOrderChat(
+      order: order,
+      targetUserId: order.buyerId,
+    );
+    if (thread == null || !mounted) return;
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => ChatRoomScreen(
+          appState: widget.appState,
+          threadId: thread.id,
+          isAdminMode: true,
+          initialDraft: draft,
+        ),
       ),
     );
   }
 
-  void _copySellerMessage(OrderModel order, ProductModel? prod) {
+  void _openSellerChat(OrderModel order, ProductModel? prod) {
+    final int? sellerId = order.sellerId ?? prod?.userId;
+    if (sellerId == null) return;
     final String sellerName = prod?.namaPenjual ?? 'Penjual';
-    final String sellerWa = prod?.waPenjual ?? '-';
     final String title = prod?.namaBarang ?? 'Barang #${order.productId}';
-    final String msg = 'Halo $sellerName,\n'
-        'Barang Anda "$title" telah dipesan melalui Rekber CampusTrade (${order.kodeInvoice}).\n'
-        '- Dana Bersih Penjual: ${SwissTheme.formatRupiah(order.hargaBarang)}\n'
-        '- Metode Serah Terima: ${order.deliveryMethodLabel}\n'
-        '- Titik Serah Terima QC: ${order.titikCod}\n'
-        '- Jadwal: ${order.jadwalSerahTerima}\n'
-        'Mohon siapkan unit sesuai kondisi QC.';
-    Clipboard.setData(ClipboardData(text: msg));
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-            'Format koordinasi ke penjual ($sellerWa) disalin ke Clipboard.'),
+    final String draft = 'Halo $sellerName, '
+        'barang "$title" telah dipesan melalui Rekber (${order.kodeInvoice}). '
+        'Mohon siapkan unit sesuai kondisi QC untuk ${order.titikCod} (${order.jadwalSerahTerima}).';
+    final ChatThreadModel? thread = widget.appState.openOrCreateOrderChat(
+      order: order,
+      targetUserId: sellerId,
+    );
+    if (thread == null || !mounted) return;
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => ChatRoomScreen(
+          appState: widget.appState,
+          threadId: thread.id,
+          isAdminMode: true,
+          initialDraft: draft,
+        ),
       ),
     );
   }
@@ -260,7 +270,6 @@ class _AdminOrderProcessPageState extends State<AdminOrderProcessPage> {
           const SizedBox(height: 16),
         ],
 
-        // 4. WhatsApp Coordination Dispatch Buttons
         Container(
           padding: const EdgeInsets.all(18),
           decoration: BoxDecoration(
@@ -272,7 +281,7 @@ class _AdminOrderProcessPageState extends State<AdminOrderProcessPage> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'KOORDINASI WHATSAPP PEMBELI & PENJUAL',
+                'KOORDINASI CHAT IN-APP PEMBELI & PENJUAL',
                 style: SwissTheme.mono(
                   size: 10,
                   color: SwissColors.adminTextLow,
@@ -282,14 +291,18 @@ class _AdminOrderProcessPageState extends State<AdminOrderProcessPage> {
               SwissSymmetricActions(
                 children: [
                   OutlinedButton.icon(
-                    onPressed: () => _copyBuyerMessage(order, prod),
-                    icon: const Icon(Icons.person_outline, size: 17),
-                    label: const Text('Salin Pesan ke Pembeli'),
+                    onPressed: order.buyerId != null
+                        ? () => _openBuyerChat(order, prod)
+                        : null,
+                    icon: const Icon(Icons.chat_bubble_outline, size: 17),
+                    label: const Text('Chat Pembeli In-App'),
                   ),
                   OutlinedButton.icon(
-                    onPressed: () => _copySellerMessage(order, prod),
+                    onPressed: (order.sellerId ?? prod?.userId) != null
+                        ? () => _openSellerChat(order, prod)
+                        : null,
                     icon: const Icon(Icons.storefront_outlined, size: 17),
-                    label: const Text('Salin Pesan ke Penjual'),
+                    label: const Text('Chat Penjual In-App'),
                   ),
                 ],
               ),

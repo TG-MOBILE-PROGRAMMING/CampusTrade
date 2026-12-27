@@ -4,6 +4,7 @@ import '../models/models.dart';
 import '../state/app_state.dart';
 import '../theme/swiss_theme.dart';
 import '../widgets/product_image_box.dart';
+import 'chat_room_screen.dart';
 import 'orders_screen.dart';
 import 'product_detail_screen.dart';
 
@@ -134,31 +135,36 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
     );
   }
 
-  void _copyWhatsAppInvoice(OrderModel order, ProductModel? product) {
-    final String adminWa =
-        widget.appState.platformSettings['no_wa_admin'] ?? '6281234567899';
-    final String prodName =
-        product?.namaBarang ?? 'Barang #${order.productId}';
-    final String locationLine = order.metodePenyerahan == 'antar_admin'
-        ? 'Alamat Antar Kos: ${order.alamatAntar ?? '-'}'
-        : 'Titik COD Kampus: ${order.titikCod}';
+  void _openAdminOrderChat(OrderModel order) {
+    final ChatThreadModel? thread =
+        widget.appState.openOrCreateOrderChat(order: order);
+    if (thread == null || !mounted) return;
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => ChatRoomScreen(
+          appState: widget.appState,
+          threadId: thread.id,
+        ),
+      ),
+    );
+  }
 
-    final String text = 'Halo Tim Rekber CampusTrade ($adminWa),\n'
-        'Konfirmasi Pesanan: ${order.kodeInvoice}\n'
-        '- Barang: $prodName\n'
-        '- Penerima: ${order.namaPenerima} (${order.kontakPenerima})\n'
-        '- Metode: ${order.deliveryMethodLabel}\n'
-        '- $locationLine\n'
-        '- Jadwal: ${order.jadwalSerahTerima}\n'
-        '- Pembayaran: ${order.paymentMethodLabel}\n'
-        '- Total Tagihan: ${SwissTheme.formatRupiah(order.totalBayar)}\n'
-        '- Status: ${order.statusLabel}';
-
-    Clipboard.setData(ClipboardData(text: text));
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-            'Rincian invoice disalin untuk dikirim ke WhatsApp Admin ($adminWa).'),
+  void _openCounterpartyOrderChat(OrderModel order) {
+    final int? myId = widget.appState.currentUser?.id;
+    final int? targetId =
+        myId == order.buyerId ? order.sellerId : order.buyerId;
+    if (targetId == null) return;
+    final ChatThreadModel? thread = widget.appState.openOrCreateOrderChat(
+      order: order,
+      targetUserId: targetId,
+    );
+    if (thread == null || !mounted) return;
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => ChatRoomScreen(
+          appState: widget.appState,
+          threadId: thread.id,
+        ),
       ),
     );
   }
@@ -822,10 +828,25 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
             const SizedBox(height: 10),
           ],
           OutlinedButton.icon(
-            onPressed: () => _copyWhatsAppInvoice(order, product),
-            icon: const Icon(Icons.chat_outlined, size: 17),
-            label: const Text('Salin Format Konfirmasi WhatsApp Admin'),
+            onPressed: () => _openAdminOrderChat(order),
+            icon: const Icon(Icons.support_agent_outlined, size: 17),
+            label: const Text('Chat Tim Rekber Admin'),
           ),
+          if (order.sellerId != null &&
+              order.buyerId != null &&
+              widget.appState.currentUser != null &&
+              widget.appState.currentUser!.role != 'admin') ...[
+            const SizedBox(height: 10),
+            OutlinedButton.icon(
+              onPressed: () => _openCounterpartyOrderChat(order),
+              icon: const Icon(Icons.chat_bubble_outline, size: 17),
+              label: Text(
+                widget.appState.currentUser!.id == order.buyerId
+                    ? 'Chat Penjual In-App'
+                    : 'Chat Pembeli In-App',
+              ),
+            ),
+          ],
           if (canCancel) ...[
             const SizedBox(height: 10),
             TextButton.icon(

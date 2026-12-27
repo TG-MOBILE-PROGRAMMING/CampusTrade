@@ -7,6 +7,7 @@ import '../widgets/geospatial_map_widget.dart';
 import '../widgets/product_image_box.dart';
 import 'auth_screen.dart';
 import 'cart_screen.dart';
+import 'chat_room_screen.dart';
 import 'checkout_screen.dart';
 
 /// ============================================================================
@@ -186,18 +187,30 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
   Future<void> _handleChatSeller() async {
     final ProductModel p = widget.product;
     final bool ok = await _ensureAuthenticated(
-      'Masuk akun terlebih dahulu untuk menghubungi penjual barang ini.',
+      'Masuk akun terlebih dahulu untuk mulai chat in-app dengan penjual.',
     );
     if (!ok || !mounted) return;
 
-    final String buyerName = widget.appState.currentUser?.nama ?? 'Mahasiswa';
-    final String text =
-        'Halo ${p.namaPenjual}, saya $buyerName dari CampusTrade berminat dengan barang "${p.namaBarang}" (${SwissTheme.formatRupiah(p.harga)}). Apakah unit masih siap COD di ${p.titikCod}?';
-    Clipboard.setData(ClipboardData(text: text));
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          'Format pesan ke penjual (${p.waPenjual}) disalin ke Clipboard.',
+    final String? err = widget.appState.validateProductChat(p);
+    if (err != null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          backgroundColor: SwissColors.dangerRose,
+          content: Text(err),
+        ),
+      );
+      return;
+    }
+
+    final ChatThreadModel? thread =
+        widget.appState.openOrCreateProductChat(p);
+    if (thread == null || !mounted) return;
+
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => ChatRoomScreen(
+          appState: widget.appState,
+          threadId: thread.id,
         ),
       ),
     );

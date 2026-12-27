@@ -81,6 +81,8 @@ class CampusTradeState extends ChangeNotifier {
   late final List<ProductModel> products;
   late final List<OrderModel> orders;
   late final List<VisitorLogModel> visitorLogs;
+  late final List<ChatThreadModel> chatThreads;
+  int _nextChatMessageId = 100;
 
   CampusTradeState() {
     _initSeedData();
@@ -519,6 +521,102 @@ class CampusTradeState extends ChangeNotifier {
         visitedAt: now.subtract(Duration(days: dayOffsets[i])),
       );
     });
+
+    chatThreads = [
+      ChatThreadModel(
+        id: 1,
+        type: 'buyer_seller',
+        participantIds: [1, 2],
+        productId: 2,
+        subject: 'Dispenser Miyako Panas & Normal',
+        createdAt: now.subtract(const Duration(days: 2, hours: 3)),
+        updatedAt: now.subtract(const Duration(minutes: 42)),
+        messages: [
+          ChatMessageModel(
+            id: 1,
+            threadId: 1,
+            senderId: 1,
+            senderName: 'Muhammad Iqbal Maulana',
+            senderRole: 'mahasiswa',
+            messageType: 'product_card',
+            productId: 2,
+            text:
+                'Halo Okta, saya berminat dengan Dispenser Miyako Panas & Normal. Apakah unit masih siap dites di Lobi Gedung B?',
+            createdAt: now.subtract(const Duration(days: 2, hours: 3)),
+            isRead: true,
+          ),
+          ChatMessageModel(
+            id: 2,
+            threadId: 1,
+            senderId: 2,
+            senderName: 'Okta Khairul Ramadhan',
+            senderRole: 'mahasiswa',
+            text:
+                'Halo Iqbal, masih aman dan pemanasnya cepat. Besok siang jam 12.15 bisa ketemu di Lobi Gedung B dekat stopkontak.',
+            createdAt: now.subtract(const Duration(minutes: 42)),
+            isRead: false,
+          ),
+        ],
+      ),
+      ChatThreadModel(
+        id: 2,
+        type: 'order_support',
+        participantIds: [1, 4],
+        productId: 3,
+        orderId: 2,
+        subject: 'Pesanan INV/CT-0002',
+        createdAt: now.subtract(const Duration(hours: 4)),
+        updatedAt: now.subtract(const Duration(minutes: 18)),
+        messages: [
+          ChatMessageModel(
+            id: 3,
+            threadId: 2,
+            senderId: 1,
+            senderName: 'Muhammad Iqbal Maulana',
+            senderRole: 'mahasiswa',
+            messageType: 'order_card',
+            productId: 3,
+            orderId: 2,
+            text:
+                'Halo Tim Rekber, saya sudah transfer via QRIS untuk Meja Belajar Lipat. Mohon dibantu penjadwalan kurir ke Kos Melati sore ini.',
+            createdAt: now.subtract(const Duration(hours: 4)),
+            isRead: true,
+          ),
+          ChatMessageModel(
+            id: 4,
+            threadId: 2,
+            senderId: 4,
+            senderName: 'Tim Verifikator CampusTrade',
+            senderRole: 'admin',
+            text:
+                'Pembayaran INV/CT-0002 sudah terverifikasi. Kurir mahasiswa dijadwalkan tiba di Kos Melati antara pukul 16.00 - 17.30 WIB.',
+            createdAt: now.subtract(const Duration(minutes: 18)),
+            isRead: false,
+          ),
+        ],
+      ),
+      ChatThreadModel(
+        id: 3,
+        type: 'admin_support',
+        participantIds: [5, 4],
+        subject: 'Verifikasi KTM Mahasiswa',
+        createdAt: now.subtract(const Duration(hours: 1)),
+        updatedAt: now.subtract(const Duration(minutes: 25)),
+        messages: [
+          ChatMessageModel(
+            id: 5,
+            threadId: 3,
+            senderId: 5,
+            senderName: 'Fajar Pratama',
+            senderRole: 'mahasiswa',
+            text:
+                'Permisi Admin, saya baru unggah foto KTM untuk NIM 24101152610999. Kira-kira kapan bisa disetujui agar bisa pasang iklan?',
+            createdAt: now.subtract(const Duration(minutes: 25)),
+            isRead: false,
+          ),
+        ],
+      ),
+    ];
   }
 
   // ===========================================================================
@@ -1876,5 +1974,280 @@ class CampusTradeState extends ChangeNotifier {
     platformSettings.addAll(updated);
     flashSuccess = 'Konfigurasi tarif fee, ongkir, dan rekber berhasil disimpan.';
     notifyListeners();
+  }
+
+  UserModel get primaryAdminUser {
+    for (final u in users) {
+      if (u.role == 'admin') return u;
+    }
+    return users.first;
+  }
+
+  List<ChatThreadModel> get myChatThreads {
+    final user = currentUser;
+    if (user == null) return const <ChatThreadModel>[];
+    final list = chatThreads
+        .where((t) => t.participantIds.contains(user.id))
+        .toList();
+    list.sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
+    return list;
+  }
+
+  int get totalUnreadChatCount {
+    final user = currentUser;
+    if (user == null) return 0;
+    int total = 0;
+    for (final t in myChatThreads) {
+      total += t.unreadCountFor(user.id);
+    }
+    return total;
+  }
+
+  int get adminUnreadChatCount {
+    final int adminId = primaryAdminUser.id;
+    int total = 0;
+    for (final t in chatThreads) {
+      if (t.participantIds.contains(adminId)) {
+        total += t.unreadCountFor(adminId);
+      }
+    }
+    return total;
+  }
+
+  ChatThreadModel? findChatThreadById(int id) {
+    for (final t in chatThreads) {
+      if (t.id == id) return t;
+    }
+    return null;
+  }
+
+  String? validateProductChat(ProductModel product) {
+    final user = currentUser;
+    if (user == null) {
+      return 'Masuk akun terlebih dahulu untuk mulai chat dengan penjual.';
+    }
+    if (product.userId != null && product.userId == user.id) {
+      return 'Anda adalah penjual barang ini.';
+    }
+    if (product.userId == null) {
+      return 'Akun penjual untuk barang ini tidak tersedia.';
+    }
+    return null;
+  }
+
+  ChatThreadModel? openOrCreateProductChat(ProductModel product) {
+    if (validateProductChat(product) != null) return null;
+    final user = currentUser!;
+    final int sellerId = product.userId!;
+
+    for (final t in chatThreads) {
+      if (t.type == 'buyer_seller' &&
+          t.productId == product.id &&
+          t.participantIds.contains(user.id) &&
+          t.participantIds.contains(sellerId)) {
+        return t;
+      }
+    }
+
+    final int nextId = chatThreads.isEmpty
+        ? 1
+        : (chatThreads.map((e) => e.id).reduce((a, b) => a > b ? a : b) + 1);
+    final DateTime now = DateTime.now();
+    final thread = ChatThreadModel(
+      id: nextId,
+      type: 'buyer_seller',
+      participantIds: [user.id, sellerId],
+      productId: product.id,
+      subject: product.namaBarang,
+      createdAt: now,
+      updatedAt: now,
+      messages: [
+        ChatMessageModel(
+          id: ++_nextChatMessageId,
+          threadId: nextId,
+          senderId: 0,
+          senderName: 'Sistem CampusTrade',
+          senderRole: 'system',
+          messageType: 'product_card',
+          productId: product.id,
+          text:
+              'Percakapan dimulai untuk "${product.namaBarang}". Gunakan chat ini untuk menanyakan kondisi unit dan menyepakati jadwal COD di ${product.titikCod}.',
+          createdAt: now,
+          isRead: true,
+        ),
+      ],
+    );
+    chatThreads.insert(0, thread);
+    notifyListeners();
+    return thread;
+  }
+
+  ChatThreadModel? openOrCreateOrderChat({
+    required OrderModel order,
+    int? targetUserId,
+  }) {
+    final user = currentUser;
+    if (user == null) return null;
+
+    final int otherId = targetUserId ?? primaryAdminUser.id;
+    if (otherId == user.id) return null;
+
+    final bool involvesAdmin =
+        user.role == 'admin' || otherId == primaryAdminUser.id;
+    final String threadType = involvesAdmin ? 'order_support' : 'buyer_seller';
+
+    for (final t in chatThreads) {
+      if (t.orderId == order.id &&
+          t.participantIds.contains(user.id) &&
+          t.participantIds.contains(otherId)) {
+        return t;
+      }
+    }
+
+    final ProductModel? prod = findProductById(order.productId);
+    final int nextId = chatThreads.isEmpty
+        ? 1
+        : (chatThreads.map((e) => e.id).reduce((a, b) => a > b ? a : b) + 1);
+    final DateTime now = DateTime.now();
+    final thread = ChatThreadModel(
+      id: nextId,
+      type: threadType,
+      participantIds: [user.id, otherId],
+      productId: order.productId,
+      orderId: order.id,
+      subject: 'Pesanan ${order.kodeInvoice}',
+      createdAt: now,
+      updatedAt: now,
+      messages: [
+        ChatMessageModel(
+          id: ++_nextChatMessageId,
+          threadId: nextId,
+          senderId: 0,
+          senderName: 'Sistem Rekber CampusTrade',
+          senderRole: 'system',
+          messageType: 'order_card',
+          productId: order.productId,
+          orderId: order.id,
+          text:
+              'Ruang koordinasi in-app untuk ${order.kodeInvoice} (${prod?.namaBarang ?? 'Barang #${order.productId}'}). Status saat ini: ${order.statusLabel}.',
+          createdAt: now,
+          isRead: true,
+        ),
+      ],
+    );
+    chatThreads.insert(0, thread);
+    notifyListeners();
+    return thread;
+  }
+
+  ChatThreadModel? openOrCreateAdminSupportChat() {
+    final user = currentUser;
+    if (user == null) return null;
+    final int adminId = primaryAdminUser.id;
+    if (user.id == adminId) return null;
+
+    for (final t in chatThreads) {
+      if (t.type == 'admin_support' &&
+          t.participantIds.contains(user.id) &&
+          t.participantIds.contains(adminId)) {
+        return t;
+      }
+    }
+
+    final int nextId = chatThreads.isEmpty
+        ? 1
+        : (chatThreads.map((e) => e.id).reduce((a, b) => a > b ? a : b) + 1);
+    final DateTime now = DateTime.now();
+    final thread = ChatThreadModel(
+      id: nextId,
+      type: 'admin_support',
+      participantIds: [user.id, adminId],
+      subject: 'Bantuan Tim Rekber & Verifikator',
+      createdAt: now,
+      updatedAt: now,
+      messages: [
+        ChatMessageModel(
+          id: ++_nextChatMessageId,
+          threadId: nextId,
+          senderId: 0,
+          senderName: 'Sistem CampusTrade',
+          senderRole: 'system',
+          messageType: 'system',
+          text:
+              'Terhubung dengan Tim Verifikator & Rekber CampusTrade. Tulis pertanyaan terkait verifikasi KTM, QC barang, atau kendala transaksi.',
+          createdAt: now,
+          isRead: true,
+        ),
+      ],
+    );
+    chatThreads.insert(0, thread);
+    notifyListeners();
+    return thread;
+  }
+
+  String? sendChatMessage({
+    required int threadId,
+    required String text,
+    String messageType = 'text',
+    int? productId,
+    int? orderId,
+  }) {
+    final user = currentUser;
+    if (user == null) {
+      return 'Masuk akun terlebih dahulu untuk mengirim pesan.';
+    }
+    final ChatThreadModel? thread = findChatThreadById(threadId);
+    if (thread == null) {
+      return 'Percakapan tidak ditemukan.';
+    }
+    if (!thread.participantIds.contains(user.id)) {
+      return 'Anda tidak memiliki akses ke percakapan ini.';
+    }
+    final String clean = text.trim();
+    if (clean.isEmpty) {
+      return 'Pesan tidak boleh kosong.';
+    }
+    if (clean.length > 1000) {
+      return 'Pesan terlalu panjang (maksimal 1000 karakter).';
+    }
+
+    final DateTime now = DateTime.now();
+    thread.messages.add(
+      ChatMessageModel(
+        id: ++_nextChatMessageId,
+        threadId: thread.id,
+        senderId: user.id,
+        senderName: user.nama,
+        senderRole: user.role,
+        text: clean,
+        messageType: messageType,
+        productId: productId,
+        orderId: orderId,
+        createdAt: now,
+        isRead: false,
+      ),
+    );
+    thread.updatedAt = now;
+    user.lastActivity = now;
+    notifyListeners();
+    return null;
+  }
+
+  void markThreadAsRead(int threadId) {
+    final user = currentUser;
+    if (user == null) return;
+    final ChatThreadModel? thread = findChatThreadById(threadId);
+    if (thread == null) return;
+
+    bool changed = false;
+    for (final m in thread.messages) {
+      if (m.senderId != user.id && !m.isRead) {
+        m.isRead = true;
+        changed = true;
+      }
+    }
+    if (changed) {
+      notifyListeners();
+    }
   }
 }
