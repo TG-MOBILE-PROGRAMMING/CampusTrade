@@ -7,6 +7,7 @@ import '../widgets/geospatial_map_widget.dart';
 import '../widgets/product_image_box.dart';
 import 'admin_detail_pages.dart';
 import 'auth_screen.dart';
+import 'chat_inbox_screen.dart';
 import 'sell_product_screen.dart';
 
 /// ============================================================================
@@ -54,6 +55,8 @@ class _AdminCmsScreenState extends State<AdminCmsScreen> {
         return 'Inventaris & QC Barang';
       case 'users':
         return 'Verifikasi KTM & User';
+      case 'chat':
+        return 'Chat & Dukungan In-App';
       case 'cod_spots':
         return 'Zona Titik COD Resmi';
       case 'settings':
@@ -71,6 +74,8 @@ class _AdminCmsScreenState extends State<AdminCmsScreen> {
         return 'Inspeksi Kelayakan Fisik Barang Kos & Moderasi Katalog Publik';
       case 'users':
         return 'Validasi Kartu Tanda Mahasiswa (KTM/KRS) & Manajemen Otoritas Akun';
+      case 'chat':
+        return 'Koordinasi Rekber, Pembeli, Penjual, & Bantuan Verifikasi KTM Secara Langsung';
       case 'cod_spots':
         return 'Pengelolaan Titik Serah Terima Aman di Sekitar Kampus UPI YPTK';
       case 'settings':
@@ -414,6 +419,14 @@ class _AdminCmsScreenState extends State<AdminCmsScreen> {
                   icon: Icons.verified_user_outlined,
                   label: 'Verifikasi KTM & User',
                   badgeCount: pendingKtm,
+                  isDrawer: isDrawer,
+                  collapsed: collapsed,
+                ),
+                _sidebarItem(
+                  tab: 'chat',
+                  icon: Icons.chat_bubble_outline,
+                  label: 'Chat & Dukungan',
+                  badgeCount: s.adminUnreadChatCount,
                   isDrawer: isDrawer,
                   collapsed: collapsed,
                 ),
@@ -814,6 +827,7 @@ class _AdminCmsScreenState extends State<AdminCmsScreen> {
       {'id': 'orders', 'label': 'Rekber', 'badge': s.countPendingOrders},
       {'id': 'products', 'label': 'QC Barang', 'badge': s.countPendingProducts},
       {'id': 'users', 'label': 'Validasi KTM', 'badge': s.countPendingUsers},
+      {'id': 'chat', 'label': 'Chat', 'badge': s.adminUnreadChatCount},
       {'id': 'cod_spots', 'label': 'Titik COD', 'badge': 0},
       {'id': 'settings', 'label': 'Tarif & Bank', 'badge': 0},
     ];
@@ -951,6 +965,14 @@ class _AdminCmsScreenState extends State<AdminCmsScreen> {
         return _AdminProductsView(appState: widget.appState, width: width);
       case 'users':
         return _AdminUsersView(appState: widget.appState, width: width);
+      case 'chat':
+        return SizedBox(
+          height: 620,
+          child: ChatInboxView(
+            appState: widget.appState,
+            isAdminMode: true,
+          ),
+        );
       case 'cod_spots':
         return _AdminCodSpotsView(appState: widget.appState, width: width);
       case 'settings':

@@ -327,3 +327,91 @@ class VisitorLogModel {
     required this.visitedAt,
   });
 }
+
+class ChatMessageModel {
+  final int id;
+  final int threadId;
+  final int senderId;
+  final String senderName;
+  final String senderRole; // 'mahasiswa', 'admin', 'system'
+  final String text;
+  // 'text', 'product_card', 'order_card', 'system'
+  final String messageType;
+  final int? productId;
+  final int? orderId;
+  final DateTime createdAt;
+  bool isRead;
+
+  ChatMessageModel({
+    required this.id,
+    required this.threadId,
+    required this.senderId,
+    required this.senderName,
+    this.senderRole = 'mahasiswa',
+    required this.text,
+    this.messageType = 'text',
+    this.productId,
+    this.orderId,
+    DateTime? createdAt,
+    this.isRead = false,
+  }) : createdAt = createdAt ?? DateTime.now();
+}
+
+class ChatThreadModel {
+  final int id;
+  // 'buyer_seller', 'order_support', 'admin_support'
+  final String type;
+  final List<int> participantIds;
+  final int? productId;
+  final int? orderId;
+  String subject;
+  final DateTime createdAt;
+  DateTime updatedAt;
+  final List<ChatMessageModel> messages;
+
+  ChatThreadModel({
+    required this.id,
+    required this.type,
+    required this.participantIds,
+    this.productId,
+    this.orderId,
+    required this.subject,
+    DateTime? createdAt,
+    DateTime? updatedAt,
+    List<ChatMessageModel>? messages,
+  })  : createdAt = createdAt ?? DateTime.now(),
+        updatedAt = updatedAt ?? (createdAt ?? DateTime.now()),
+        messages = messages ?? <ChatMessageModel>[];
+
+  ChatMessageModel? get lastMessage =>
+      messages.isEmpty ? null : messages.last;
+
+  int unreadCountFor(int userId) {
+    return messages
+        .where((m) =>
+            m.senderId != userId &&
+            m.senderRole != 'system' &&
+            !m.isRead)
+        .length;
+  }
+
+  int? otherParticipantId(int myUserId) {
+    for (final pid in participantIds) {
+      if (pid != myUserId) return pid;
+    }
+    return null;
+  }
+
+  String get typeLabel {
+    switch (type) {
+      case 'buyer_seller':
+        return 'Chat Produk';
+      case 'order_support':
+        return 'Koordinasi Rekber';
+      case 'admin_support':
+        return 'Bantuan Admin';
+      default:
+        return 'Pesan';
+    }
+  }
+}

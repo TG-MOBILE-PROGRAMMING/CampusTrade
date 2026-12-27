@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import '../models/models.dart';
 import '../state/app_state.dart';
 import '../theme/swiss_theme.dart';
 import '../widgets/product_image_box.dart';
 import 'auth_screen.dart';
 import 'cart_screen.dart';
+import 'chat_inbox_screen.dart';
+import 'chat_room_screen.dart';
 import 'orders_screen.dart';
 import 'product_detail_screen.dart';
 import 'sell_product_screen.dart';
@@ -380,22 +381,38 @@ class _ProfileScreenState extends State<ProfileScreen> {
           title: 'BANTUAN & SESI AKUN',
           items: [
             _MenuItem(
-              icon: Icons.support_agent_outlined,
-              label: 'Kontak Tim Rekber & Verifikator',
-              subtitle: 'Salin nomor WhatsApp resmi Admin CampusTrade',
+              icon: Icons.chat_bubble_outline,
+              label: widget.appState.totalUnreadChatCount > 0
+                  ? 'Pesan In-App (${widget.appState.totalUnreadChatCount} belum dibaca)'
+                  : 'Pesan In-App',
+              subtitle: 'Kelola chat dengan penjual, pembeli, dan Tim Rekber',
               onTap: () {
-                final phone =
-                    widget.appState.platformSettings['no_wa_admin'] ??
-                        '6281234567899';
-                Clipboard.setData(ClipboardData(text: 'https://wa.me/$phone'));
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text(
-                        'Kontak WhatsApp Admin ($phone) disalin ke Clipboard.'),
+                Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => ChatInboxScreen(appState: widget.appState),
                   ),
                 );
               },
             ),
+            if (user.role != 'admin')
+              _MenuItem(
+                icon: Icons.support_agent_outlined,
+                label: 'Chat Tim Rekber & Verifikator',
+                subtitle: 'Hubungi Admin langsung melalui chat in-app',
+                onTap: () {
+                  final ChatThreadModel? thread =
+                      widget.appState.openOrCreateAdminSupportChat();
+                  if (thread == null) return;
+                  Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => ChatRoomScreen(
+                        appState: widget.appState,
+                        threadId: thread.id,
+                      ),
+                    ),
+                  );
+                },
+              ),
             _MenuItem(
               icon: Icons.logout,
               label: 'Keluar dari Akun',

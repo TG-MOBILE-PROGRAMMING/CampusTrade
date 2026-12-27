@@ -6,6 +6,7 @@ import '../theme/swiss_theme.dart';
 import '../widgets/product_image_box.dart';
 import 'auth_screen.dart';
 import 'cart_screen.dart';
+import 'chat_inbox_screen.dart';
 import 'orders_screen.dart';
 import 'product_detail_screen.dart';
 import 'profile_screen.dart';
@@ -152,6 +153,18 @@ class _CatalogScreenState extends State<CatalogScreen> {
     );
     if (!ok || !mounted) return;
     _setNavIndex(4);
+  }
+
+  Future<void> _handleOpenChatInbox() async {
+    final bool ok = await _requireLogin(
+      'Masuk akun terlebih dahulu untuk membuka kotak masuk chat in-app.',
+    );
+    if (!ok || !mounted) return;
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => ChatInboxScreen(appState: widget.appState),
+      ),
+    );
   }
 
   Future<void> _handleToggleFavoriteOnCard(ProductModel p) async {
@@ -347,6 +360,7 @@ class _CatalogScreenState extends State<CatalogScreen> {
     final UserModel? user = widget.appState.currentUser;
     final int favCount = widget.appState.favoriteProductIds.length;
     final int cartCount = widget.appState.cartCount;
+    final int unreadChatCount = widget.appState.totalUnreadChatCount;
     final int activeOrderCount = widget.appState.myBuyerOrders
         .where((o) => o.status != 'selesai' && o.status != 'dibatalkan')
         .length;
@@ -577,6 +591,25 @@ class _CatalogScreenState extends State<CatalogScreen> {
                     ),
                   ),
                   const SizedBox(width: 6),
+
+                  IconButton(
+                    tooltip: 'Pesan In-App',
+                    onPressed: _handleOpenChatInbox,
+                    icon: Badge(
+                      isLabelVisible: unreadChatCount > 0,
+                      backgroundColor: SwissColors.rauschCoral,
+                      label: Text(
+                        '$unreadChatCount',
+                        style:
+                            const TextStyle(fontSize: 10, color: Colors.white),
+                      ),
+                      child: const Icon(
+                        Icons.chat_bubble_outline,
+                        color: SwissColors.inkPrimary,
+                        size: 21,
+                      ),
+                    ),
+                  ),
 
                   // Shopping Cart Icon Button
                   IconButton(
